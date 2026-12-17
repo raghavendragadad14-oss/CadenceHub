@@ -1,3 +1,4 @@
+using CadenceHub.Infrastructure.Calls;
 using CadenceHub.Core.Abstractions;
 using CadenceHub.Infrastructure;
 using CadenceHub.Infrastructure.Cadences;
@@ -138,6 +139,8 @@ if (hangfireEnabled)
         .AddOrUpdate<EmailJobs>("email-auto-send", j => j.AutoSendAsync(), Cron.Minutely());
     app.Services.GetRequiredService<IRecurringJobManager>()
         .AddOrUpdate<EmailJobs>("email-reply-sync", j => j.SyncRepliesAsync(), "*/2 * * * *");
+    app.Services.GetRequiredService<IRecurringJobManager>()
+        .AddOrUpdate<CallJobs>("call-status-sync", j => j.SyncAsync(), "*/5 * * * *");
 }
 
 app.Run();

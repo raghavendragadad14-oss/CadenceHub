@@ -1,3 +1,4 @@
+using CadenceHub.Infrastructure.Calls;
 using System.Security.Claims;
 using CadenceHub.Core.Abstractions;
 using CadenceHub.Core.Entities;
@@ -95,9 +96,15 @@ public class RecordPanels(AppDbContext db, UserDirectory users, IClock clock)
             .OrderBy(i => i.WhenLocal)
             .ToList();
 
+        var callIds = past.Where(a => a.PhoneCallId != null).Select(a => a.PhoneCallId!.Value).ToList();
+        var callInfo = callIds.Count == 0 ? [] : await db.PhoneCalls.AsNoTracking().Where(c => callIds.Contains(c.Id))
+            .Select(c => new { c.Id, c.DurationSeconds, c.ToNumber, c.HasRecording })
+            .ToDictionaryAsync(c => c.Id);
+
         var pastItems = past.Select(a =>
         {
             var local = user.ToLocal(a.OccurredAtUtc);
+            var call = a.PhoneCallId is { } pcid ? callInfo.GetValueOrDefault(pcid) : null;
             return new TimelineItem
             {
                 Id = a.Id,
@@ -107,6 +114,9 @@ public class RecordPanels(AppDbContext db, UserDirectory users, IClock clock)
                 WhenLocal = local,
                 WhenText = Ui.When(local, nowLocal),
                 OwnerName = names.GetValueOrDefault(a.OwnerId)?.Name,
+                CallInfo = call is null ? null
+                    : (call.DurationSeconds > 0 ? CallService.FormatDuration(call.DurationSeconds) + " · " : "") + call.ToNumber,
+                RecordingUrl = call is { HasRecording: true } ? $"/Calls/Recording/{call.Id}" : null,
             };
         });
 

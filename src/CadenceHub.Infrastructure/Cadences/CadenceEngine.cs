@@ -89,7 +89,8 @@ public class CadenceEngine(AppDbContext db, IClock clock, ILogger<CadenceEngine>
     }
 
     public async Task CompleteTaskAsync(
-        Guid taskId, StepOutcome outcome, string? notes, StepContent? content, Guid userId, CancellationToken ct = default)
+        Guid taskId, StepOutcome outcome, string? notes, StepContent? content, Guid userId, CancellationToken ct = default,
+        Guid? phoneCallId = null)
     {
         var task = await LoadOpenTaskAsync(taskId, ct);
         var now = clock.UtcNow;
@@ -104,7 +105,7 @@ public class CadenceEngine(AppDbContext db, IClock clock, ILogger<CadenceEngine>
         var subject = content?.Subject is { Length: > 0 } s ? s : DescribeStep(step, outcome);
         AddTimeline(task.Enrollment, prospect, ToActivityType(step.Type), subject, userId,
             body: content?.Body is { Length: > 0 } b ? AppendNotes(b, notes) : notes,
-            outcome: outcome, taskId: task.Id);
+            outcome: outcome, taskId: task.Id, phoneCallId: phoneCallId);
 
         await AdvanceAsync(task.Enrollment, task.StepOrder, now, ct);
         await db.SaveChangesAsync(ct);
@@ -301,7 +302,7 @@ public class CadenceEngine(AppDbContext db, IClock clock, ILogger<CadenceEngine>
 
     private void AddTimeline(
         CadenceEnrollment enrollment, ProspectBase prospect, ActivityType type, string subject, Guid ownerId,
-        string? body = null, StepOutcome outcome = StepOutcome.None, Guid? taskId = null)
+        string? body = null, StepOutcome outcome = StepOutcome.None, Guid? taskId = null, Guid? phoneCallId = null)
     {
         db.Activities.Add(new Activity
         {
@@ -316,6 +317,7 @@ public class CadenceEngine(AppDbContext db, IClock clock, ILogger<CadenceEngine>
             AccountId = (prospect as Contact)?.AccountId,
             EnrollmentId = enrollment.Id,
             StepTaskId = taskId,
+            PhoneCallId = phoneCallId,
             OwnerId = ownerId,
         });
     }

@@ -27,6 +27,10 @@ public class TimelineItem
 
     /// <summary>Open manual task or event that can be marked done here.</summary>
     public bool CanComplete { get; init; }
+
+    /// <summary>For calls placed through CadenceHub: "3:12 · +91 98200 77889".</summary>
+    public string? CallInfo { get; init; }
+    public string? RecordingUrl { get; init; }
 }
 
 public class ActivityPanelViewModel

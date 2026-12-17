@@ -1,6 +1,7 @@
 using CadenceHub.Core.Abstractions;
 using CadenceHub.Infrastructure.Cadences;
 using CadenceHub.Infrastructure.Data;
+using CadenceHub.Infrastructure.Calls;
 using CadenceHub.Infrastructure.Email;
 using CadenceHub.Infrastructure.Imports;
 using CadenceHub.Infrastructure.Identity;
@@ -66,6 +67,15 @@ public static class DependencyInjection
         services.AddScoped<IMailProvider, TestMailProvider>();
         services.AddScoped<EmailService>();
         services.AddScoped<EmailJobs>();
+
+        // Calling (phase 3). The test provider keeps simulated calls in memory, so it's a singleton.
+        services.Configure<TelephonyOptions>(configuration.GetSection(TelephonyOptions.Section));
+        services.Configure<TwilioOptions>(configuration.GetSection(TwilioOptions.Section));
+        services.AddHttpClient(TwilioTelephonyProvider.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(30));
+        services.AddSingleton<ITelephonyProvider, TestTelephonyProvider>();
+        services.AddTransient<ITelephonyProvider, TwilioTelephonyProvider>();
+        services.AddScoped<CallService>();
+        services.AddScoped<CallJobs>();
 
         return services;
     }

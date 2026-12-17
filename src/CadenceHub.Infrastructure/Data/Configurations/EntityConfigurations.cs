@@ -204,3 +204,24 @@ public class EmailMessageConfiguration : IEntityTypeConfiguration<EmailMessage>
         b.HasOne<AppUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
     }
 }
+
+public class PhoneCallConfiguration : IEntityTypeConfiguration<PhoneCall>
+{
+    public void Configure(EntityTypeBuilder<PhoneCall> b)
+    {
+        b.Property(x => x.Provider).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.Outcome).HasConversion<string>().HasMaxLength(30);
+        b.Property(x => x.ProviderCallId).HasMaxLength(100);
+        b.Property(x => x.AgentNumber).HasMaxLength(20).IsRequired();
+        b.Property(x => x.ToNumber).HasMaxLength(20).IsRequired();
+        b.Property(x => x.Notes).HasMaxLength(4000);
+        b.Property(x => x.Error).HasMaxLength(1000);
+        b.HasIndex(x => new { x.UserId, x.StartedAtUtc });
+        b.HasIndex(x => new { x.Status, x.StartedAtUtc });
+        b.HasIndex(x => x.LeadId);
+        b.HasIndex(x => x.ContactId);
+        b.HasIndex(x => x.StepTaskId);
+        b.HasOne<AppUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+    }
+}

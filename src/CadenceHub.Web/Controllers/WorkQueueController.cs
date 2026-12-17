@@ -4,6 +4,7 @@ using CadenceHub.Core.Security;
 using CadenceHub.Core.Templates;
 using CadenceHub.Infrastructure.Cadences;
 using CadenceHub.Infrastructure.Data;
+using CadenceHub.Infrastructure.Calls;
 using CadenceHub.Infrastructure.Email;
 using CadenceHub.Web.Infrastructure;
 using CadenceHub.Web.Models;
@@ -17,7 +18,7 @@ namespace CadenceHub.Web.Controllers;
 /// The rep's list of due cadence steps, and the screen to work one step at a time.
 /// "Today" means up to the end of today in the rep's own time zone.
 /// </summary>
-public class WorkQueueController(AppDbContext db, CadenceEngine engine, EmailService email, RecordPanels panels, IClock clock) : AppController
+public class WorkQueueController(AppDbContext db, CadenceEngine engine, EmailService email, CallService calls, RecordPanels panels, IClock clock) : AppController
 {
     private const int MaxRows = 500;
 
@@ -123,6 +124,17 @@ public class WorkQueueController(AppDbContext db, CadenceEngine engine, EmailSer
             CanWork = blocked is null,
             Mailbox = await email.GetMailboxAsync(UserId),
             AutoSend = task.Step.AutoSend,
+            CallBar = task.Type == StepType.Call && !prospect.DoNotCall
+                ? new CallBarModel
+                {
+                    LeadId = isLead ? prospect.Id : null,
+                    ContactId = isLead ? null : prospect.Id,
+                    StepTaskId = blocked is null ? task.Id : null,
+                    ProspectName = prospect.FullName,
+                    Numbers = CallBarModel.NumbersOf(prospect),
+                    Setup = await calls.GetSetupAsync(UserId),
+                }
+                : null,
             BlockedReason = blocked,
             Activity = await panels.ActivityAsync(User, url, null, isLead ? prospect.Id : null, isLead ? null : prospect.Id) is var a
                 ? new ActivityPanelViewModel
@@ -135,9 +147,21 @@ public class WorkQueueController(AppDbContext db, CadenceEngine engine, EmailSer
     }
 
     [HttpPost]
-    public async Task<IActionResult> Complete(Guid id, StepOutcome outcome, string? notes, string? subject, string? body, Guid? next)
+    public async Task<IActionResult> Complete(Guid id, StepOutcome outcome, string? notes, string? subject, string? body, Guid? next, Guid? callId)
     {
         if (!await CanWorkAsync(id)) return RedirectToAction(nameof(Step), new { id });
+
+        // A call made from the call bar: logging it completes the step and links the call.
+        if (callId is { } cid && await db.PhoneCalls.AnyAsync(c => c.Id == cid && c.StepTaskId == id && c.UserId == UserId && c.LoggedAtUtc == null))
+        {
+            if (await TryRunAsync(() => calls.LogAsync(cid, UserId, outcome, Trim(notes, 4000))))
+            {
+                Success("Call logged.");
+                return GoNext(next);
+            }
+
+            return RedirectToAction(nameof(Step), new { id });
+        }
 
         var content = subject is null && body is null ? null : new StepContent(Trim(subject, 300), Trim(body, 20000));
         if (await TryRunAsync(() => engine.CompleteTaskAsync(id, outcome == StepOutcome.None ? StepOutcome.Done : outcome, Trim(notes, 4000), content, UserId)))

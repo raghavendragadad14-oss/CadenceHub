@@ -74,3 +74,41 @@ and bounces.
 Refresh tokens are encrypted with ASP.NET Core Data Protection; its keys are stored in the
 `DataProtectionKeys` table. Background jobs (auto-send every minute, reply check every 2 minutes)
 are visible to admins at `/jobs`.
+
+## Calling (phase 3)
+
+Reps press **Call** on a lead, a contact or a call step in the work queue. CadenceHub rings the
+rep's own phone first (set under **My calls** in the avatar menu); when they answer, it dials the
+prospect from the company number. The call bar shows the status and a timer; afterwards the rep
+picks an outcome and adds notes. A call step then moves on to the next step.
+
+- Calls are tracked by asking the provider for their status, so no public webhook URL is needed.
+- People marked **Do not call** can't be called, and only the prospect's own numbers can be dialled.
+- Ended one-off calls nobody logged are added to the timeline after 15 minutes (job `call-status-sync`).
+- In development, `Telephony:Provider` is `Test`: calls are simulated and no phone rings.
+  Numbers ending in 0000 don't answer, 1111 are busy, 9999 are invalid.
+
+### Connect Twilio
+
+1. Create a Twilio account and buy (or, on a trial, use) a voice-capable number.
+   Trial accounts can only call **verified** numbers: add the rep's phone and your test prospects
+   under *Phone Numbers → Verified Caller IDs*.
+2. To call Indian numbers, turn on India under *Voice → Settings → Geo permissions*.
+3. Give the app the settings. Keep the auth token out of `appsettings.json`:
+
+   ```powershell
+   dotnet user-secrets --project src/CadenceHub.Web set "Telephony:Provider" "Twilio"
+   dotnet user-secrets --project src/CadenceHub.Web set "Twilio:AccountSid" "<ACxxxxxxxx>"
+   dotnet user-secrets --project src/CadenceHub.Web set "Twilio:AuthToken" "<auth token>"
+   dotnet user-secrets --project src/CadenceHub.Web set "Twilio:FromNumber" "+1xxxxxxxxxx"
+   ```
+
+   On a server use environment variables (`Telephony__Provider`, `Twilio__AccountSid`, ...).
+
+**Recording** is off by default. `Telephony:RecordCalls` turns it on; recordings are streamed
+through the app so the Twilio credentials never reach the browser. Check consent rules first:
+prospects aren't told automatically, so reps should say the call is recorded.
+
+**India later:** Twilio can't give Indian caller IDs. Exotel and Plivo support the same
+"ring the agent, then bridge" flow, so each is one more `ITelephonyProvider` class
+(`src/CadenceHub.Infrastructure/Calls`).

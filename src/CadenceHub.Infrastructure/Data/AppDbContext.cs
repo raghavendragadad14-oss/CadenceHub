@@ -26,6 +26,7 @@ public class AppDbContext(
     public DbSet<ImportJob> ImportJobs => Set<ImportJob>();
     public DbSet<MailboxConnection> MailboxConnections => Set<MailboxConnection>();
     public DbSet<EmailMessage> EmailMessages => Set<EmailMessage>();
+    public DbSet<PhoneCall> PhoneCalls => Set<PhoneCall>();
 
     /// <summary>Data Protection keys, so encrypted tokens survive restarts and work on every server.</summary>
     public DbSet<DataProtectionKey> DataProtectionKeys { get; set; } = null!;

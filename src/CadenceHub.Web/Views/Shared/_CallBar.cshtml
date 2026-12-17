@@ -1,0 +1,71 @@
+@model CadenceHub.Web.Controllers.CallBarModel
+@{
+    var setup = Model.Setup;
+    var first = Model.Numbers.FirstOrDefault();
+}
+@if (Model.Numbers.Count == 0)
+{
+    return;
+}
+@if (!setup.IsReady)
+{
+    <div class="ch-info ch-card mb-3">
+        @if (!setup.IsAvailable)
+        {
+            <text>Calling from CadenceHub isn't set up yet, so call from your phone and log it here.</text>
+        }
+        else
+        {
+            <text>Add the phone we should ring for you under <a href="/Calls">My calls</a> to call from here. Or call from your phone and log it.</text>
+        }
+    </div>
+    <div class="d-flex gap-2 flex-wrap mb-3">
+        @foreach (var n in Model.Numbers)
+        {
+            <a class="btn btn-outline-primary" href="tel:@n.Number">@n.Label @n.Number</a>
+        }
+    </div>
+    return;
+}
+<div class="ch-callbar mb-3" data-callbar
+     data-lead="@Model.LeadId" data-contact="@Model.ContactId" data-step="@Model.StepTaskId">
+    @Html.AntiForgeryToken()
+    <div class="ch-call-live d-none" data-call-live role="status" aria-live="polite">
+        <span class="ch-call-dot" aria-hidden="true"></span>
+        <div class="flex-grow-1">
+            <div class="fw-semibold" data-call-label>Starting…</div>
+            <div class="ch-sub" data-call-to></div>
+        </div>
+        <div class="ch-call-timer" data-call-timer>0:00</div>
+        <button type="button" class="btn btn-danger" data-call-hangup>Hang up</button>
+    </div>
+    <div data-call-idle>
+        @if (Model.Numbers.Count > 1)
+        {
+            <div class="d-flex gap-3 flex-wrap mb-2">
+                @foreach (var n in Model.Numbers)
+                {
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="call-number" id="num-@n.Label" value="@n.Number" checked="@(n == first)" />
+                        <label class="form-check-label" for="num-@n.Label">@n.Label @n.Number</label>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <input type="hidden" name="call-number" value="@first.Number" />
+        }
+        <button type="button" class="btn btn-primary ch-btn-lg" data-call-start>Call @(Model.Numbers.Count > 1 ? Model.ProspectName : first.Number)</button>
+        <div class="ch-sub mt-2">
+            We'll ring your phone (@setup.AgentNumber) first, then connect you to @Model.ProspectName.
+            @if (setup.RecordCalls) { <text>Calls are recorded.</text> }
+        </div>
+        @if (setup.Provider == TelephonyProviderKind.Test)
+        {
+            <div class="ch-sub mt-1">Test calling: no phone rings. Numbers ending 0000 don't answer, 1111 are busy, 9999 are invalid.</div>
+        }
+    </div>
+    <div class="alert alert-danger py-2 mt-2 mb-0 d-none" data-call-error role="alert"></div>
+</div>
+<script src="~/js/calls.js" asp-append-version="true" defer></script>

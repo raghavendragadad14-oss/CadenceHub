@@ -29,7 +29,7 @@
         <div class="ch-actions">
             @if (!string.IsNullOrWhiteSpace(p.Phone ?? p.MobilePhone) && !p.DoNotCall)
             {
-                <a class="btn btn-primary" href="tel:@(p.Phone ?? p.MobilePhone)">Call</a>
+                <a class="btn btn-primary" href="/Calls/New?@(Model.IsLead ? "leadId" : "contactId")=@p.Id">Call</a>
             }
             @if (!string.IsNullOrWhiteSpace(p.Email) && !p.EmailOptOut)
             {

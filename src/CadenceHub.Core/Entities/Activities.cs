@@ -26,5 +26,8 @@ public class Activity : BaseEntity
     public Guid? EnrollmentId { get; set; }
     public Guid? StepTaskId { get; set; }
 
+    /// <summary>The phone call this entry logs, for its length and recording.</summary>
+    public Guid? PhoneCallId { get; set; }
+
     public Guid OwnerId { get; set; }
 }

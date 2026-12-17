@@ -47,4 +47,7 @@ public class WorkStepViewModel
     public MailboxConnection? Mailbox { get; init; }
 
     public bool AutoSend { get; init; }
+
+    /// <summary>Click-to-call for call steps; null for other steps or Do not call prospects.</summary>
+    public CadenceHub.Web.Controllers.CallBarModel? CallBar { get; init; }
 }

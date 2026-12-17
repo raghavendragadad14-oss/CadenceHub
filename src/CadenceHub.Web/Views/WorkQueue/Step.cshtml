@@ -111,20 +111,14 @@
                         {
                             <div class="alert alert-danger py-2">@p.FullName is marked Do not call. Skip this step.</div>
                         }
-                        <div class="d-flex align-items-center gap-3 mb-3 flex-wrap">
-                            @if (phone is not null && !p.DoNotCall)
-                            {
-                                <a class="btn btn-primary ch-btn-lg" href="tel:@phone">Call @phone</a>
-                            }
-                            else if (phone is null)
-                            {
-                                <span class="ch-sub">No phone number on file. <a href="/@ctl/Edit/@p.Id">Add one</a>.</span>
-                            }
-                            @if (p.MobilePhone is not null && p.Phone is not null)
-                            {
-                                <a href="tel:@p.MobilePhone">Mobile @p.MobilePhone</a>
-                            }
-                        </div>
+                        @if (Model.CallBar is { Numbers.Count: > 0 } callBar)
+                        {
+                            <partial name="_CallBar" model="callBar" />
+                        }
+                        else if (phone is null)
+                        {
+                            <p class="ch-sub mb-3">No phone number on file. <a href="/@ctl/Edit/@p.Id">Add one</a>.</p>
+                        }
                         @if (Model.Body is not null)
                         {
                             <div class="ch-label">Call script</div>
@@ -132,6 +126,7 @@
                         }
                         <form method="post" asp-action="Complete" asp-route-id="@Model.Task.Id">
                             <input type="hidden" name="next" value="@Model.NextTaskId" />
+                            <input type="hidden" name="callId" data-call-id />
                             <fieldset class="mb-2">
                                 <legend class="ch-label">Outcome</legend>
                                 <div class="d-flex gap-3 flex-wrap">
@@ -145,8 +140,8 @@
                                 </div>
                             </fieldset>
                             <label class="ch-label" for="call-notes">Notes</label>
-                            <textarea class="form-control mb-3" id="call-notes" name="notes" rows="4" placeholder="What did you learn? Next steps?"></textarea>
-                            <button type="submit" class="btn btn-primary" disabled="@(!Model.CanWork)">Save call and continue</button>
+                            <textarea class="form-control mb-3" id="call-notes" name="notes" rows="4" data-call-notes placeholder="What did you learn? Next steps?"></textarea>
+                            <button type="submit" class="btn btn-primary" disabled="@(!Model.CanWork)" data-call-save data-blocked="@(Model.CanWork ? "0" : "1")">Save call and continue</button>
                         </form>
                         break;
 

@@ -211,3 +211,15 @@ body { min-height: 100vh; }
 .ch-stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; }
 
 [hidden] { display: none !important; }
+
+/* Call bar (phase 3) */
+.ch-callbar { border: 1px solid var(--ch-border, #d8e2ee); border-radius: 8px; padding: 14px; background: #fff; }
+.ch-call-live { display: flex; align-items: center; gap: 14px; }
+.ch-call-dot { width: 12px; height: 12px; border-radius: 50%; background: #2e844a; flex: none; animation: ch-pulse 1.2s ease-in-out infinite; }
+.ch-call-live.ended .ch-call-dot { background: #8a96a3; animation: none; }
+.ch-call-timer { font-variant-numeric: tabular-nums; font-size: 22px; font-weight: 600; color: #0C447C; }
+[data-status="CallingRep"] .ch-call-dot, [data-status="Ringing"] .ch-call-dot { background: #dd7a01; }
+@keyframes ch-pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .ch-call-dot { animation: none; } }
+.ch-audio { height: 32px; max-width: 220px; }
+.ch-call-live.ended { margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid #e5ebf2; }

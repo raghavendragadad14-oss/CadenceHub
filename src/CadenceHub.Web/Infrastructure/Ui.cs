@@ -76,6 +76,26 @@ public static class Ui
         _ => "ch-chip-red",
     };
 
+    public static string Label(this CallStatus s) => s switch
+    {
+        CallStatus.CallingRep => "Ringing your phone",
+        CallStatus.Ringing => "Ringing",
+        CallStatus.InProgress => "On the call",
+        CallStatus.Completed => "Completed",
+        CallStatus.NoAnswer => "No answer",
+        CallStatus.Busy => "Busy",
+        CallStatus.RepMissed => "Not connected",
+        _ => "Failed",
+    };
+
+    public static string ChipClass(this CallStatus s) => s switch
+    {
+        CallStatus.Completed => "ch-chip-green",
+        CallStatus.InProgress or CallStatus.Ringing or CallStatus.CallingRep => "ch-chip-amber",
+        CallStatus.Failed => "ch-chip-red",
+        _ => "ch-chip-grey",
+    };
+
     public static string ChipClass(this EnrollmentStatus s) => s switch
     {
         EnrollmentStatus.Active => "ch-chip-green",

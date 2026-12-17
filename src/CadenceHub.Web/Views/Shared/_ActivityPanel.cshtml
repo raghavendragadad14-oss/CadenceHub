@@ -132,10 +132,14 @@
                 <div class="ch-badge @item.Type.BadgeClass()" aria-hidden="true">@item.Type.Badge()</div>
                 <div class="ch-tl-body">
                     <div class="ch-tl-title">@item.Title</div>
-                    <div class="ch-sub">@item.WhenText@(item.OwnerName is null ? "" : " · " + item.OwnerName)</div>
+                    <div class="ch-sub">@item.WhenText@(item.OwnerName is null ? "" : " · " + item.OwnerName)@(item.CallInfo is null ? "" : " · " + item.CallInfo)</div>
                     @if (!string.IsNullOrWhiteSpace(item.Text))
                     {
                         <div class="ch-tl-text">@item.Text</div>
+                    }
+                    @if (item.RecordingUrl is not null)
+                    {
+                        <audio class="ch-audio mt-1" controls preload="none" src="@item.RecordingUrl" aria-label="Call recording"></audio>
                     }
                 </div>
             </div>

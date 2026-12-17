@@ -1,0 +1,98 @@
+@model CadenceHub.Web.Controllers.MyCallsViewModel
+@{
+    ViewData["Title"] = "My calls";
+    var s = Model.Setup;
+}
+<div class="ch-page-head">
+    <div><div class="ch-crumb">My calls</div><h1>My calls</h1></div>
+</div>
+
+<div class="ch-split">
+    <div class="ch-col-main">
+        <section class="ch-card">
+            <h2>Calling setup</h2>
+            <div class="d-flex align-items-center gap-3 flex-wrap mb-3">
+                <div class="ch-record-icon" aria-hidden="true">@(s.Provider == TelephonyProviderKind.Twilio ? "T" : s.Provider == TelephonyProviderKind.Test ? "S" : "–")</div>
+                <div class="flex-grow-1">
+                    @switch (s.Provider)
+                    {
+                        case TelephonyProviderKind.Twilio:
+                            <div class="fw-semibold">Twilio <span class="ch-chip ch-chip-green ms-1">Ready</span></div>
+                            <div class="ch-sub">Calls go through the company's Twilio number@(s.RecordCalls ? " and are recorded" : "").</div>
+                            break;
+                        case TelephonyProviderKind.Test:
+                            <div class="fw-semibold">Test calling <span class="ch-chip ch-chip-amber ms-1">Demo</span></div>
+                            <div class="ch-sub">Calls are simulated: no phone rings. Good for trying the flow.</div>
+                            break;
+                        default:
+                            <div class="fw-semibold">Not set up</div>
+                            <div class="ch-sub">An admin needs to connect Twilio. Until then, Call buttons dial from your own phone.</div>
+                            break;
+                    }
+                </div>
+            </div>
+
+            <form asp-action="SetNumber" method="post">
+                <label class="ch-label" for="agent-number">Phone we ring for you</label>
+                <div class="d-flex gap-2 flex-wrap">
+                    <input class="form-control" style="max-width:260px" id="agent-number" name="number" type="tel" autocomplete="tel"
+                           value="@s.AgentNumber" placeholder="+91 98200 12345" maxlength="30" />
+                    <button type="submit" class="btn btn-primary">Save</button>
+                </div>
+                <div class="ch-sub mt-1">Your mobile or desk phone. When you press Call, this rings first; answer it and we connect the prospect.</div>
+            </form>
+        </section>
+
+        <section class="ch-card ch-card-flush">
+            <h2>Recent calls</h2>
+            <table class="ch-table mt-2">
+                <thead><tr><th scope="col" style="width:24%">Prospect</th><th scope="col" style="width:16%">When</th><th scope="col" style="width:16%">Status</th><th scope="col" style="width:9%">Length</th><th scope="col" style="width:15%">Outcome</th><th scope="col" style="width:20%">Recording</th></tr></thead>
+                <tbody>
+                    @if (Model.Recent.Count == 0)
+                    {
+                        <tr><td colspan="6" class="ch-empty-row">No calls yet. Use the Call button on a lead, a contact or a call step.</td></tr>
+                    }
+                    @foreach (var c in Model.Recent)
+                    {
+                        <tr>
+                            <th scope="row">
+                                @if (c.ProspectId is { } pid) { <a href="/@(c.IsLead ? "Leads" : "Contacts")/Details/@pid">@c.ProspectName</a> } else { @c.ProspectName }
+                                <div class="ch-sub fw-normal">@c.ToNumber</div>
+                            </th>
+                            <td>@c.StartedLocal.ToString("d MMM, HH:mm")</td>
+                            <td><span class="ch-chip @c.Status.ChipClass()">@c.Status.Label()</span></td>
+                            <td>@(c.DurationSeconds > 0 ? CallService.FormatDuration(c.DurationSeconds) : "–")</td>
+                            <td>
+                                @if (c.Logged) { @c.Outcome.Label() } else if (c.Status.IsFinal()) { <span class="ch-sub">Not logged</span> }
+                                @if (c.FromCadence) { <div class="ch-sub">Cadence step</div> }
+                            </td>
+                            <td>
+                                @if (c.HasRecording)
+                                {
+                                    <audio class="ch-audio" controls preload="none" src="/Calls/Recording/@c.Id" aria-label="Recording of the call with @c.ProspectName"></audio>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </section>
+    </div>
+    <aside class="ch-col-narrow">
+        <div class="ch-stat-grid mb-3" style="grid-template-columns:1fr 1fr">
+            <div class="ch-card"><div class="ch-label">Calls today</div><div class="ch-metric">@Model.CallsToday</div></div>
+            <div class="ch-card"><div class="ch-label">Connected this week</div><div class="ch-metric">@Model.ConnectedThisWeek</div></div>
+        </div>
+        <div class="ch-card mb-3"><div class="ch-label">Talk time this week</div><div class="ch-metric">@CallService.FormatDuration(Model.TalkSecondsThisWeek)</div></div>
+        <div class="ch-card ch-info">
+            <div class="fw-semibold mb-1">How calling works</div>
+            <ul class="mb-0 ps-3">
+                <li>Call steps in your work queue, and the Call button on leads and contacts, call through CadenceHub.</li>
+                <li>Your phone rings first. Answer, and we dial the prospect from the company number.</li>
+                <li>After the call, pick how it went. A cadence step moves on to the next one.</li>
+                <li>Calls you don't log are added to the timeline after 15 minutes.</li>
+                <li>People marked Do not call can't be called.</li>
+            </ul>
+        </div>
+    </aside>
+</div>

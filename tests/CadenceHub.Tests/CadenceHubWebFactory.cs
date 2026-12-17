@@ -31,6 +31,7 @@ public class CadenceHubWebFactory : WebApplicationFactory<Program>
         builder.UseSetting("Seed:Admin:Password", AdminPassword);
         builder.UseSetting("Hangfire:Enabled", "false");
         builder.UseSetting("Email:AllowTestMailbox", "true");
+        builder.UseSetting("Telephony:Provider", "Test");
         builder.UseSetting("Imports:Folder", ImportFolder);
 
         builder.ConfigureServices(services =>
