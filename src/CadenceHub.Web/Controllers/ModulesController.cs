@@ -12,7 +12,6 @@ public class ModulesController : Controller
 {
     private static readonly Dictionary<string, ModulePlaceholderViewModel> Modules = new()
     {
-        ["reports"] = new("reports", "Reports", "Phase 5", "Cadence performance and rep activity."),
         ["settings"] = new("settings", "Settings", "Phase 6", "Users, roles, teams and integrations (Outlook, calling)."),
     };
 

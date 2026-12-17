@@ -260,3 +260,37 @@ body { min-height: 100vh; }
 .ch-rule .ch-step-actions .btn { min-height: 32px; padding: 0 10px; font-size: 13px; }
 .ch-rule .ch-step-actions form { margin: 0; }
 @media (max-width: 640px) { .ch-rule { flex-wrap: wrap; } .ch-rule .ch-step-actions { width: 100%; padding-left: 42px; } }
+
+/* Reports (phase 5). Series colours are a validated categorical set (relief: legend, tooltip, table view). */
+.ch-viz { --series-emails: #257de0; --series-calls: #f47230; --series-linkedin: #00b894; --series-tasks: #f2a600; }
+.ch-s-emails { fill: var(--series-emails); background: var(--series-emails); }
+.ch-s-calls { fill: var(--series-calls); background: var(--series-calls); }
+.ch-s-linkedin { fill: var(--series-linkedin); background: var(--series-linkedin); }
+.ch-s-tasks { fill: var(--series-tasks); background: var(--series-tasks); }
+.ch-legend { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 0; margin: 0 0 8px; font-size: 13px; color: var(--ch-muted); }
+.ch-legend li { display: flex; align-items: center; gap: 6px; }
+.ch-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; flex: none; }
+.ch-chart-wrap { position: relative; overflow-x: auto; }
+.ch-chart { width: 100%; min-width: 880px; height: auto; display: block; }
+.ch-chart .ch-grid { stroke: #EEF2F6; stroke-width: 1; }
+.ch-chart .ch-axis { stroke: #C9D3DF; stroke-width: 1; }
+.ch-chart .ch-tick { font-size: 11px; fill: #6b7785; }
+.ch-chart .ch-hit { fill: transparent; cursor: default; }
+.ch-chart .ch-hit.is-hover { fill: rgba(24, 95, 165, .06); }
+.ch-tip { position: absolute; pointer-events: none; background: #fff; border: 1px solid var(--ch-border); border-radius: 8px; box-shadow: 0 4px 14px rgba(12, 68, 124, .12); padding: 8px 10px; font-size: 12px; min-width: 140px; z-index: 2; }
+.ch-tip div { display: flex; align-items: center; gap: 6px; }
+.ch-tip b { margin-left: auto; font-weight: 600; padding-left: 12px; }
+.ch-tip-total { border-top: 1px solid #EEF2F6; margin-top: 4px; padding-top: 4px; }
+.ch-metrics-6 { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.ch-card-head { padding: 14px 16px 10px; }
+.ch-table-scroll { overflow-x: auto; }
+.ch-table-compact td, .ch-table-compact th { padding: 6px 10px; }
+.ch-report-filters .form-select, .ch-report-filters .form-control { width: auto; }
+.ch-dates { display: inline-flex; align-items: center; gap: 6px; }
+.ch-databar { height: 8px; background: #EEF2F6; border-radius: 4px; overflow: hidden; max-width: 260px; }
+.ch-databar-done { display: block; height: 100%; background: #257de0; border-radius: 0 4px 4px 0; }
+@media (max-width: 575px) {
+    .ch-metrics-6 { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .ch-metrics-6 .ch-card { padding: 12px; }
+    .ch-metrics-6 .ch-metric { font-size: 22px; }
+}

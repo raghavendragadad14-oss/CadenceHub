@@ -1,0 +1,91 @@
+@model IReadOnlyList<CadenceHub.Infrastructure.Reports.DailyActivity>
+@{
+    // Stacked daily bars, drawn on the server. Bottom to top: emails, calls, LinkedIn, tasks.
+    const double W = 1100, H = 250, Left = 34, Right = 6, Top = 10, Bottom = 26, Gap = 2;
+    var plotW = W - Left - Right;
+    var plotH = H - Top - Bottom;
+    var n = Math.Max(1, Model.Count);
+    var max = Math.Max(1, Model.Max(d => d.Total));
+    // A "nice" axis top: 1, 2 or 5 times a power of ten, with four steps.
+    var raw = max / 4.0;
+    var mag = Math.Pow(10, Math.Floor(Math.Log10(raw)));
+    var step = Math.Max(1, new[] { 1, 2, 5, 10 }.Select(m => m * mag).First(s => s >= raw));
+    var ticks = (int)Math.Ceiling(max / step);
+    var top = step * ticks;
+    var slot = plotW / n;
+    var barW = Math.Min(28, Math.Max(2, slot * 0.68));
+    var labelEvery = (int)Math.Ceiling(n / 12.0);
+    double Y(double v) => Top + plotH - v / top * plotH;
+    string F(double v) => v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+    var series = new (string Key, string Name, Func<CadenceHub.Infrastructure.Reports.DailyActivity, int> Get)[]
+    {
+        ("emails", "Emails", d => d.Emails), ("calls", "Calls", d => d.Calls), ("linkedin", "LinkedIn", d => d.LinkedIn), ("tasks", "Tasks", d => d.Tasks),
+    };
+}
+<div class="ch-viz" data-chart>
+    <ul class="ch-legend" aria-label="Legend">
+        @foreach (var s in series)
+        {
+            <li><span class="ch-swatch ch-s-@s.Key" aria-hidden="true"></span>@s.Name</li>
+        }
+    </ul>
+    <div class="ch-chart-wrap">
+        <svg viewBox="0 0 @F(W) @F(H)" class="ch-chart" role="img" aria-label="Activities per day, stacked by type. The table below has the numbers.">
+            @for (var i = 0; i <= ticks; i++)
+            {
+                var y = Y(step * i);
+                <line x1="@F(Left)" x2="@F(W - Right)" y1="@F(y)" y2="@F(y)" class="@(i == 0 ? "ch-axis" : "ch-grid")" />
+                @:<text x="@F(Left - 6)" y="@F(y + 4)" text-anchor="end" class="ch-tick">@F(step * i)</text>
+            }
+            @for (var i = 0; i < Model.Count; i++)
+            {
+                var d = Model[i];
+                var x = Left + slot * i + (slot - barW) / 2;
+                var baseY = Y(0);
+                var parts = series.Select(s => (s.Key, Value: s.Get(d))).Where(p => p.Value > 0).ToList();
+                for (var j = 0; j < parts.Count; j++)
+                {
+                    var h = parts[j].Value / top * plotH;
+                    var segTop = baseY - h;
+                    // 2px surface gap between stacked segments (taken from the segment above the first).
+                    var drawTop = segTop;
+                    var drawBottom = j == 0 ? baseY : baseY - Gap;
+                    if (drawBottom - drawTop < 1) drawTop = drawBottom - 1;
+                    if (j == parts.Count - 1)
+                    {
+                        var r = Math.Min(4, Math.Min(barW / 2, drawBottom - drawTop));
+                        // Rounded data end on top, square at the base.
+                        var path = $"M{F(x)} {F(drawBottom)} V{F(drawTop + r)} Q{F(x)} {F(drawTop)} {F(x + r)} {F(drawTop)} H{F(x + barW - r)} Q{F(x + barW)} {F(drawTop)} {F(x + barW)} {F(drawTop + r)} V{F(drawBottom)} Z";
+                        <path class="ch-s-@parts[j].Key" d="@path" />
+                    }
+                    else
+                    {
+                        <rect class="ch-s-@parts[j].Key" x="@F(x)" y="@F(drawTop)" width="@F(barW)" height="@F(drawBottom - drawTop)" />
+                    }
+                    baseY = segTop;
+                }
+                <rect class="ch-hit" x="@F(Left + slot * i)" y="@F(Top)" width="@F(slot)" height="@F(plotH)"
+                      data-date="@d.Date.ToString("ddd d MMM")" data-emails="@d.Emails" data-calls="@d.Calls" data-linkedin="@d.LinkedIn" data-tasks="@d.Tasks" />
+                if (i % labelEvery == 0)
+                {
+                    @:<text x="@F(Left + slot * i + slot / 2)" y="@F(H - 8)" text-anchor="middle" class="ch-tick">@d.Date.ToString("d MMM")</text>
+                }
+            }
+        </svg>
+        <div class="ch-tip" role="status" hidden data-tip></div>
+    </div>
+    <details class="mt-2">
+        <summary class="ch-sub">Show as a table</summary>
+        <div class="ch-table-scroll">
+            <table class="ch-table ch-table-compact">
+                <thead><tr><th scope="col">Day</th>@foreach (var s in series) { <th scope="col" class="text-end">@s.Name</th> }<th scope="col" class="text-end">Total</th></tr></thead>
+                <tbody>
+                    @foreach (var d in Model)
+                    {
+                        <tr><th scope="row">@d.Date.ToString("ddd d MMM")</th>@foreach (var s in series) { <td class="text-end">@s.Get(d)</td> }<td class="text-end">@d.Total</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </details>
+</div>

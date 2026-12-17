@@ -1,0 +1,41 @@
+@model CadenceHub.Web.Controllers.ReportPageInfo
+@{
+    var ranges = new[] { ("7d", "Last 7 days"), ("30d", "Last 30 days"), ("90d", "Last 90 days"), ("month", "This month"), ("lastmonth", "Last month"), ("custom", "Custom dates") };
+    var action = Model.Tab == "cadences" ? "Cadences" : "Index";
+}
+<div class="ch-page-head">
+    <div><div class="ch-crumb">Reports</div><h1>Reports</h1></div>
+</div>
+<nav class="ch-tabs mb-3" aria-label="Report sections">
+    <a class="@(Model.Tab == "overview" ? "active" : "")" href="/reports?@Model.Query" aria-current="@(Model.Tab == "overview" ? "page" : null)">Activity</a>
+    <a class="@(Model.Tab == "cadences" ? "active" : "")" href="/reports/Cadences?@Model.Query" aria-current="@(Model.Tab == "cadences" ? "page" : null)">Cadences</a>
+</nav>
+<form method="get" class="ch-toolbar ch-report-filters" data-report-filters>
+    <label class="visually-hidden" for="r-range">Period</label>
+    <select class="form-select" id="r-range" name="range" data-range>
+        @foreach (var (key, text) in ranges)
+        {
+            <option value="@key" selected="@(Model.Range == key)">@text</option>
+        }
+    </select>
+    <span class="ch-dates @(Model.Range == "custom" ? "" : "d-none")" data-dates>
+        <label class="visually-hidden" for="r-from">From</label>
+        <input class="form-control" type="date" id="r-from" name="from" value="@Model.From.ToString("yyyy-MM-dd")" />
+        <span aria-hidden="true">to</span>
+        <label class="visually-hidden" for="r-to">To</label>
+        <input class="form-control" type="date" id="r-to" name="to" value="@Model.To.ToString("yyyy-MM-dd")" />
+    </span>
+    @if (Model.CanPickRep)
+    {
+        <label class="visually-hidden" for="r-rep">Rep</label>
+        <select class="form-select" id="r-rep" name="rep">
+            <option value="">Everyone</option>
+            @foreach (var r in Model.Reps)
+            {
+                <option value="@r.Value" selected="@r.Selected">@r.Text</option>
+            }
+        </select>
+    }
+    <button type="submit" class="btn btn-outline-primary">Apply</button>
+    <span class="ch-sub ms-auto">@Model.Period · @Model.Who</span>
+</form>

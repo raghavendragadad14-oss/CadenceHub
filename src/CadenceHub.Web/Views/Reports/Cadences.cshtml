@@ -1,0 +1,61 @@
+@model ReportCadencesViewModel
+@{
+    ViewData["Title"] = "Cadence reports";
+    var p = Model.Page;
+}
+<partial name="_Filters" model="p" />
+<section class="ch-card ch-card-flush">
+    <div class="d-flex justify-content-between align-items-baseline flex-wrap gap-2 ch-card-head">
+        <h2 class="mb-0">Cadence performance</h2>
+        <a class="ch-sub" href="/reports/Export?table=cadences&@p.Query">Download CSV</a>
+    </div>
+    @if (Model.Rows.Count == 0)
+    {
+        <p class="ch-sub px-3 pb-3 mb-0">No cadences have been used yet.</p>
+    }
+    else
+    {
+        <div class="ch-table-scroll">
+            <table class="ch-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Cadence</th>
+                        <th scope="col" class="text-end">Added</th>
+                        <th scope="col" class="text-end">In it now</th>
+                        <th scope="col" class="text-end">Finished</th>
+                        <th scope="col" class="text-end">Emails</th>
+                        <th scope="col" class="text-end">Reply rate</th>
+                        <th scope="col" class="text-end">Calls</th>
+                        <th scope="col" class="text-end">Connect rate</th>
+                        <th scope="col" class="text-end">Steps done</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var c in Model.Rows)
+                    {
+                        var t = c.Totals;
+                        <tr>
+                            <th scope="row">
+                                <a href="/reports/Cadence/@c.CadenceId?@p.Query">@c.Name</a>
+                                @if (c.Status != CadenceStatus.Active) { <span class="ch-chip ms-1">@c.Status</span> }
+                            </th>
+                            <td class="text-end">@c.Added</td>
+                            <td class="text-end">@c.InCadenceNow</td>
+                            <td class="text-end">@c.Finished</td>
+                            <td class="text-end">@t.EmailsSent</td>
+                            <td class="text-end">@ReportFormat.Pct(t.ReplyRate)</td>
+                            <td class="text-end">@t.Calls</td>
+                            <td class="text-end">@ReportFormat.Pct(t.ConnectRate)</td>
+                            <td class="text-end">@t.StepsCompleted</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+<p class="ch-sub mt-3">"Added" and "Finished" count prospects who joined or finished in this period. "In it now" is everyone active or paused today.</p>
+
+@section Scripts {
+    <script src="~/js/reports.js" asp-append-version="true"></script>
+}

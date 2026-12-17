@@ -109,8 +109,13 @@ app.MapHealthChecks("/health").AllowAnonymous();
 // Module pages that later phases will build share one placeholder controller.
 app.MapControllerRoute(
     name: "modules",
-    pattern: "{module:regex(^(reports|settings)$)}",
+    pattern: "{module:regex(^(settings)$)}",
     defaults: new { controller = "Modules", action = "Index" });
+
+app.MapControllerRoute(
+    name: "reports",
+    pattern: "reports/{action=Index}/{id?}",
+    defaults: new { controller = "Reports" });
 
 app.MapControllerRoute(
     name: "work-queue",

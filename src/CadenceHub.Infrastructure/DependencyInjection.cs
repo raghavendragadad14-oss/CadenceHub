@@ -48,6 +48,7 @@ public static class DependencyInjection
 
         services.AddScoped<CadenceEngine>();
         services.AddScoped<AssignmentService>();
+        services.AddScoped<CadenceHub.Infrastructure.Reports.ReportService>();
         services.AddScoped<WaitStepJob>();
         services.AddScoped<ImportService>();
         services.AddScoped<ImportJobRunner>();

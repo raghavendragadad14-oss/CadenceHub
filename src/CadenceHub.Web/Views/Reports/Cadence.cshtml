@@ -1,0 +1,73 @@
+@model ReportCadenceViewModel
+@{
+    ViewData["Title"] = Model.Cadence.Name + " · Report";
+    var p = Model.Page;
+    var t = Model.Summary?.Totals ?? new CadenceHub.Infrastructure.Reports.ActivityTotals();
+    var maxDone = Math.Max(1, Model.Steps.Select(s => s.Completed + s.Skipped).DefaultIfEmpty(0).Max());
+}
+<partial name="_Filters" model="p" />
+<div class="d-flex justify-content-between align-items-baseline flex-wrap gap-2 mb-2">
+    <h2 class="h5 mb-0"><a href="/reports/Cadences?@p.Query">Cadences</a> / @Model.Cadence.Name</h2>
+    <a class="ch-sub" href="/Cadences/Details/@Model.Cadence.Id">Open the cadence</a>
+</div>
+<div class="ch-metrics ch-metrics-6 mb-3">
+    <div class="ch-card"><div class="ch-label">Added</div><div class="ch-metric">@(Model.Summary?.Added ?? 0)</div></div>
+    <div class="ch-card"><div class="ch-label">In it now</div><div class="ch-metric">@(Model.Summary?.InCadenceNow ?? 0)</div></div>
+    <div class="ch-card"><div class="ch-label">Finished</div><div class="ch-metric">@(Model.Summary?.Finished ?? 0)</div><div class="ch-sub">@(Model.Summary?.Removed ?? 0) removed</div></div>
+    <div class="ch-card"><div class="ch-label">Reply rate</div><div class="ch-metric">@ReportFormat.Pct(t.ReplyRate)</div><div class="ch-sub">@t.EmailsReplied of @t.EmailsSent emails</div></div>
+    <div class="ch-card"><div class="ch-label">Connect rate</div><div class="ch-metric">@ReportFormat.Pct(t.ConnectRate)</div><div class="ch-sub">@t.CallsConnected of @t.Calls calls</div></div>
+</div>
+<section class="ch-card ch-card-flush">
+    <div class="d-flex justify-content-between align-items-baseline flex-wrap gap-2 ch-card-head">
+        <h2 class="mb-0">Step by step</h2>
+        <a class="ch-sub" href="/reports/Export?table=steps&id=@Model.Cadence.Id&@p.Query">Download CSV</a>
+    </div>
+    <div class="ch-table-scroll">
+        <table class="ch-table">
+            <thead>
+                <tr>
+                    <th scope="col">Step</th>
+                    <th scope="col" style="min-width:200px">Done in this period</th>
+                    <th scope="col">Results</th>
+                    <th scope="col" class="text-end">Reply rate</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var s in Model.Steps)
+                {
+                    <tr>
+                        <th scope="row">
+                            <div>@s.Order · @s.Type.Label()</div>
+                            <div class="ch-sub">@s.Name@(s.BranchCount > 0 ? $" · {s.BranchCount} branch{(s.BranchCount == 1 ? "" : "es")}" : "")</div>
+                        </th>
+                        <td>
+                            @if (s.Type == StepType.Wait)
+                            {
+                                <span class="ch-sub">Waits don't count</span>
+                            }
+                            else
+                            {
+                                <div class="ch-databar" title="@s.Completed done, @s.Skipped skipped">
+                                    <span class="ch-databar-done" style="width:@((s.Completed * 100.0 / maxDone).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))%"></span>
+                                </div>
+                                <div class="ch-sub">@s.Completed done@(s.Skipped > 0 ? $" · {s.Skipped} skipped" : "")</div>
+                            }
+                        </td>
+                        <td>
+                            @foreach (var o in s.Outcomes.Where(o => o.Key != StepOutcome.Sent).OrderByDescending(o => o.Value))
+                            {
+                                <span class="ch-chip me-1 mb-1">@CadenceHub.Infrastructure.Cadences.CadenceEngine.Describe(o.Key) @o.Value</span>
+                            }
+                            @if (s.EmailsSent > 0) { <span class="ch-sub">@s.EmailsSent sent · @s.EmailsReplied replied</span> }
+                        </td>
+                        <td class="text-end">@(s.Type == StepType.Email ? ReportFormat.Pct(s.ReplyRate) : "")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/js/reports.js" asp-append-version="true"></script>
+}
