@@ -1,6 +1,7 @@
 using CadenceHub.Core.Abstractions;
 using CadenceHub.Infrastructure.Cadences;
 using CadenceHub.Infrastructure.Data;
+using CadenceHub.Infrastructure.Email;
 using CadenceHub.Infrastructure.Imports;
 using CadenceHub.Infrastructure.Identity;
 using CadenceHub.Infrastructure.Services;
@@ -49,6 +50,22 @@ public static class DependencyInjection
         services.AddScoped<ImportService>();
         services.AddScoped<ImportJobRunner>();
         services.Configure<ImportOptions>(configuration.GetSection("Imports"));
+
+        // Email: Outlook through Microsoft Graph, plus a test mailbox for demos.
+        services.Configure<MicrosoftOptions>(configuration.GetSection("Microsoft"));
+        services.Configure<EmailOptions>(configuration.GetSection("Email"));
+        services.AddMemoryCache();
+        services.AddHttpClient(MicrosoftIdentityClient.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(30));
+        services.AddHttpClient(GraphMailProvider.HttpClientName, c =>
+        {
+            c.BaseAddress = new Uri("https://graph.microsoft.com/v1.0/");
+            c.Timeout = TimeSpan.FromSeconds(60);
+        });
+        services.AddScoped<MicrosoftIdentityClient>();
+        services.AddScoped<IMailProvider, GraphMailProvider>();
+        services.AddScoped<IMailProvider, TestMailProvider>();
+        services.AddScoped<EmailService>();
+        services.AddScoped<EmailJobs>();
 
         return services;
     }

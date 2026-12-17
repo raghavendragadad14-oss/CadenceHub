@@ -50,7 +50,7 @@ public class CadencesController(AppDbContext db, CadenceEngine engine, UserDirec
         var steps = await db.CadenceSteps.AsNoTracking().Where(s => s.CadenceId == id).OrderBy(s => s.Order)
             .Select(s => new StepView(s.Id, s.Order, s.Type, s.Name, s.DelayDays, s.Priority, s.TemplateId,
                 s.Template != null ? s.Template.Name : null, s.LinkedInAction, s.Instructions,
-                db.StepTasks.Count(t => t.CadenceStepId == s.Id && t.Status == StepTaskStatus.Open)))
+                db.StepTasks.Count(t => t.CadenceStepId == s.Id && t.Status == StepTaskStatus.Open), s.AutoSend))
             .ToListAsync();
 
         var live = await db.CadenceEnrollments.CountAsync(e => e.CadenceId == id && (e.Status == EnrollmentStatus.Active || e.Status == EnrollmentStatus.Paused));
@@ -172,7 +172,7 @@ public class CadencesController(AppDbContext db, CadenceEngine engine, UserDirec
     }
 
     [HttpPost, Authorize(Roles = Roles.CadenceManagers)]
-    public async Task<IActionResult> UpdateStep(Guid id, StepForm form)
+    public async Task<IActionResult> UpdateStep([FromRoute] Guid id, StepForm form)
     {
         var step = await db.CadenceSteps.Include(s => s.Cadence).FirstOrDefaultAsync(s => s.Id == form.Id && s.CadenceId == id);
         if (step is null) return NotFound();
@@ -426,6 +426,7 @@ public class CadencesController(AppDbContext db, CadenceEngine engine, UserDirec
         step.DelayDays = f.DelayDays;
         step.Priority = f.Type == StepType.Wait ? StepPriority.Normal : f.Priority;
         step.TemplateId = template?.Id;
+        step.AutoSend = f.Type == StepType.Email && f.AutoSend;
         step.LinkedInAction = f.Type == StepType.LinkedIn ? f.LinkedInAction ?? LinkedInAction.ConnectionRequest : null;
         step.Instructions = f.Type == StepType.Wait ? null : Clean(f.Instructions);
         step.Name = Clean(f.Name) ?? f.Type switch

@@ -41,6 +41,9 @@ public class CadenceStep : BaseEntity
 
     /// <summary>Instructions for a custom task step.</summary>
     public string? Instructions { get; set; }
+
+    /// <summary>Email steps only: send automatically when due, from the rep's connected mailbox.</summary>
+    public bool AutoSend { get; set; }
 }
 
 /// <summary>One prospect (lead or contact) going through one cadence.</summary>

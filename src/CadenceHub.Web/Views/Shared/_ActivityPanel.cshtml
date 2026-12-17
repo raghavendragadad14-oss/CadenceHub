@@ -48,6 +48,17 @@
                 <input id="event-subject" name="Subject" class="form-control mb-2" required maxlength="300" placeholder="Demo meeting" />
                 <label class="form-label small" for="event-start">Starts</label>
                 <input id="event-start" name="Start" type="datetime-local" class="form-control mb-2" required />
+                <label class="form-label small" for="event-length">Length</label>
+                <select id="event-length" name="DurationMinutes" class="form-select mb-2">
+                    <option value="15">15 minutes</option>
+                    <option value="30" selected>30 minutes</option>
+                    <option value="45">45 minutes</option>
+                    <option value="60">1 hour</option>
+                </select>
+                <div class="form-check mb-2">
+                    <input class="form-check-input" type="checkbox" id="event-invite" name="SendInvite" value="true" />
+                    <label class="form-check-label small" for="event-invite">Send an Outlook invite to the prospect</label>
+                </div>
                 <label class="form-label small" for="event-body">Details</label>
                 <textarea id="event-body" name="Body" class="form-control mb-2" rows="2"></textarea>
                 <button type="submit" class="btn btn-primary">Save event</button>
@@ -87,7 +98,7 @@
             <div class="ch-badge @item.Type.BadgeClass()" aria-hidden="true">@item.Type.Badge()</div>
             <div class="ch-tl-body">
                 <div class="ch-tl-title">@item.Title</div>
-                <div class="ch-sub @(item.IsOverdue ? "ch-overdue" : "")">@(item.IsOverdue ? "Overdue · " : "")@item.WhenText@(item.OwnerName is null ? "" : " · " + item.OwnerName)</div>
+                <div class="ch-sub @(item.IsOverdue ? "ch-overdue" : "")">@item.WhenText@(item.OwnerName is null ? "" : " · " + item.OwnerName)</div>
                 @if (!string.IsNullOrWhiteSpace(item.Text))
                 {
                     <div class="ch-tl-text">@item.Text</div>

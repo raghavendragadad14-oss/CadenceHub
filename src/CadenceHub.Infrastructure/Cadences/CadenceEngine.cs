@@ -173,6 +173,35 @@ public class CadenceEngine(AppDbContext db, IClock clock, ILogger<CadenceEngine>
         await db.SaveChangesAsync(ct);
     }
 
+    /// <summary>
+    /// Ends an active or paused enrollment early because the prospect responded (for example replied
+    /// to an email). It counts as completed, with the reason recorded, and open steps are cancelled.
+    /// Returns false when the enrollment had already ended.
+    /// </summary>
+    public async Task<bool> EndEarlyAsync(Guid enrollmentId, string reason, Guid userId, CancellationToken ct = default)
+    {
+        var enrollment = await LoadEnrollmentAsync(enrollmentId, ct);
+        if (enrollment.Status is not (EnrollmentStatus.Active or EnrollmentStatus.Paused))
+        {
+            return false;
+        }
+
+        var now = clock.UtcNow;
+        enrollment.Status = EnrollmentStatus.Completed;
+        enrollment.EndedAtUtc = now;
+        enrollment.EndReason = reason;
+        foreach (var open in await db.StepTasks.Where(t => t.EnrollmentId == enrollmentId && t.Status == StepTaskStatus.Open).ToListAsync(ct))
+        {
+            open.Status = StepTaskStatus.Cancelled;
+            open.CompletedAtUtc = now;
+        }
+
+        AddTimeline(enrollment, enrollment.Prospect!, ActivityType.Cadence,
+            $"Left \"{enrollment.Cadence!.Name}\" ({reason})", userId);
+        await db.SaveChangesAsync(ct);
+        return true;
+    }
+
     /// <summary>Completes wait steps whose time is up and creates the next step. Run by a background job.</summary>
     public async Task<int> ProcessDueWaitsAsync(CancellationToken ct = default)
     {

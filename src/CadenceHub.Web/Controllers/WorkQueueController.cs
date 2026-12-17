@@ -4,6 +4,7 @@ using CadenceHub.Core.Security;
 using CadenceHub.Core.Templates;
 using CadenceHub.Infrastructure.Cadences;
 using CadenceHub.Infrastructure.Data;
+using CadenceHub.Infrastructure.Email;
 using CadenceHub.Web.Infrastructure;
 using CadenceHub.Web.Models;
 using Microsoft.AspNetCore.Mvc;
@@ -16,7 +17,7 @@ namespace CadenceHub.Web.Controllers;
 /// The rep's list of due cadence steps, and the screen to work one step at a time.
 /// "Today" means up to the end of today in the rep's own time zone.
 /// </summary>
-public class WorkQueueController(AppDbContext db, CadenceEngine engine, RecordPanels panels, IClock clock) : AppController
+public class WorkQueueController(AppDbContext db, CadenceEngine engine, EmailService email, RecordPanels panels, IClock clock) : AppController
 {
     private const int MaxRows = 500;
 
@@ -120,6 +121,8 @@ public class WorkQueueController(AppDbContext db, CadenceEngine engine, RecordPa
             QueueTotal = queueIds.Count,
             NextTaskId = next,
             CanWork = blocked is null,
+            Mailbox = await email.GetMailboxAsync(UserId),
+            AutoSend = task.Step.AutoSend,
             BlockedReason = blocked,
             Activity = await panels.ActivityAsync(User, url, null, isLead ? prospect.Id : null, isLead ? null : prospect.Id) is var a
                 ? new ActivityPanelViewModel
@@ -140,6 +143,23 @@ public class WorkQueueController(AppDbContext db, CadenceEngine engine, RecordPa
         if (await TryRunAsync(() => engine.CompleteTaskAsync(id, outcome == StepOutcome.None ? StepOutcome.Done : outcome, Trim(notes, 4000), content, UserId)))
         {
             Success("Step done.");
+            return GoNext(next);
+        }
+
+        return RedirectToAction(nameof(Step), new { id });
+    }
+
+    /// <summary>Sends the email step from the rep's mailbox, then moves on like "Mark as sent".</summary>
+    [HttpPost]
+    public async Task<IActionResult> SendEmail(Guid id, string? subject, string? body, Guid? next)
+    {
+        if (!await CanWorkAsync(id)) return RedirectToAction(nameof(Step), new { id });
+
+        var prospect = await db.StepTasks.AsNoTracking().Where(t => t.Id == id)
+            .Select(t => new { t.Enrollment!.LeadId, t.Enrollment.ContactId }).FirstAsync();
+        if (await TryRunAsync(() => email.SendToProspectAsync(new EmailSendRequest(UserId, prospect.LeadId, prospect.ContactId, subject ?? "", body ?? "", id))))
+        {
+            Success("Email sent.");
             return GoNext(next);
         }
 

@@ -58,6 +58,24 @@ public static class Ui
         _ => "ch-chip-grey",
     };
 
+    public static string Label(this EmailStatus s) => s switch
+    {
+        EmailStatus.Sending => "Sending",
+        EmailStatus.Sent => "Sent",
+        EmailStatus.Failed => "Failed",
+        EmailStatus.Replied => "Replied",
+        EmailStatus.Bounced => "Bounced",
+        _ => "Received",
+    };
+
+    public static string ChipClass(this EmailStatus s) => s switch
+    {
+        EmailStatus.Replied => "ch-chip-green",
+        EmailStatus.Sent or EmailStatus.Received => "",
+        EmailStatus.Sending => "ch-chip-amber",
+        _ => "ch-chip-red",
+    };
+
     public static string ChipClass(this EnrollmentStatus s) => s switch
     {
         EnrollmentStatus.Active => "ch-chip-green",
@@ -127,7 +145,8 @@ public static class Ui
         var days = (dueLocal.Date - nowLocal.Date).Days;
         return days switch
         {
-            < 0 => $"Overdue {-days}d",
+            -1 => "Overdue since yesterday",
+            < 0 => $"Overdue {-days} days",
             0 => "Today",
             1 => "Tomorrow",
             _ => dueLocal.ToString("d MMM"),

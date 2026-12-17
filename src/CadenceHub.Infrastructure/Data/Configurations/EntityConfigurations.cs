@@ -167,3 +167,40 @@ public class ImportJobConfiguration : IEntityTypeConfiguration<ImportJob>
         b.HasOne<AppUser>().WithMany().HasForeignKey(x => x.OwnerId).OnDelete(DeleteBehavior.Restrict);
     }
 }
+
+public class MailboxConnectionConfiguration : IEntityTypeConfiguration<MailboxConnection>
+{
+    public void Configure(EntityTypeBuilder<MailboxConnection> b)
+    {
+        b.Property(x => x.Provider).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.EmailAddress).HasMaxLength(256).IsRequired();
+        b.Property(x => x.DisplayName).HasMaxLength(200);
+        b.Property(x => x.LastError).HasMaxLength(1000);
+        b.HasIndex(x => x.UserId).IsUnique();
+        b.HasOne<AppUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+public class EmailMessageConfiguration : IEntityTypeConfiguration<EmailMessage>
+{
+    public void Configure(EntityTypeBuilder<EmailMessage> b)
+    {
+        b.Property(x => x.Direction).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.FromAddress).HasMaxLength(256).IsRequired();
+        b.Property(x => x.ToAddress).HasMaxLength(256).IsRequired();
+        b.Property(x => x.Subject).HasMaxLength(300).IsRequired();
+        b.Property(x => x.ProviderMessageId).HasMaxLength(400);
+        b.Property(x => x.ConversationId).HasMaxLength(400);
+        b.Property(x => x.InternetMessageId).HasMaxLength(400);
+        b.Property(x => x.Error).HasMaxLength(1000);
+        b.HasIndex(x => new { x.MailboxId, x.ConversationId });
+        b.HasIndex(x => new { x.MailboxId, x.ProviderMessageId });
+        b.HasIndex(x => new { x.LeadId, x.SentAtUtc });
+        b.HasIndex(x => new { x.ContactId, x.SentAtUtc });
+        b.HasIndex(x => new { x.UserId, x.Status, x.SentAtUtc });
+        b.HasOne<MailboxConnection>().WithMany().HasForeignKey(x => x.MailboxId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<AppUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+    }
+}

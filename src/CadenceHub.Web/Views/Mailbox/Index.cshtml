@@ -1,0 +1,105 @@
+@model CadenceHub.Web.Controllers.MailboxViewModel
+@{
+    ViewData["Title"] = "My email";
+    var m = Model.Mailbox;
+    var connected = m is { Status: MailboxStatus.Connected };
+}
+<div class="ch-page-head">
+    <div><div class="ch-crumb">My email</div><h1>My email</h1></div>
+    @if (m is { Provider: MailProviderKind.TestMailbox, Status: MailboxStatus.Connected })
+    {
+        <a class="btn btn-outline-primary" href="/Mailbox/TestOutbox">Test outbox</a>
+    }
+</div>
+
+<div class="ch-split">
+    <div class="ch-col-main">
+        <section class="ch-card">
+            <h2>Mailbox</h2>
+            @if (connected)
+            {
+                <div class="d-flex align-items-center gap-3 flex-wrap">
+                    <div class="ch-record-icon" aria-hidden="true">@(m!.Provider == MailProviderKind.Microsoft365 ? "O" : "T")</div>
+                    <div class="flex-grow-1">
+                        <div class="fw-semibold">@m.EmailAddress <span class="ch-chip ch-chip-green ms-1">Connected</span></div>
+                        <div class="ch-sub">
+                            @(m.Provider == MailProviderKind.Microsoft365 ? "Outlook (Microsoft 365)" : "Test mailbox: emails stay inside the app")
+                            · since @User.ToLocal(m.ConnectedAtUtc).ToString("d MMM yyyy")
+                            @if (m.Provider == MailProviderKind.Microsoft365 && m.LastSyncedAtUtc is { } synced)
+                            {
+                                <text> · replies checked @User.ToLocal(synced).ToString("HH:mm")</text>
+                            }
+                        </div>
+                    </div>
+                    <form asp-action="Disconnect" method="post" onsubmit="return confirm('Disconnect this mailbox? Auto-send stops until you connect again.')">
+                        <button type="submit" class="btn btn-outline-primary">Disconnect</button>
+                    </form>
+                </div>
+            }
+            else
+            {
+                @if (m is { Status: MailboxStatus.NeedsReconnect })
+                {
+                    <div class="alert alert-warning">@(m.LastError ?? "Your Outlook sign-in has expired.") Connect again to keep sending.</div>
+                }
+                <p>Connect your mailbox so emails to prospects are sent from your own address and saved in your Sent Items. Replies are matched automatically: when a prospect replies, they leave the cadence and you get a follow-up task.</p>
+                <div class="d-flex gap-2 flex-wrap">
+                    <form asp-action="Connect" method="post">
+                        <button type="submit" class="btn btn-primary ch-btn-lg" disabled="@(!Model.MicrosoftConfigured)">Connect Outlook</button>
+                    </form>
+                    @if (Model.TestMailboxAllowed)
+                    {
+                        <form asp-action="ConnectTest" method="post">
+                            <button type="submit" class="btn btn-outline-primary ch-btn-lg">Use a test mailbox</button>
+                        </form>
+                    }
+                </div>
+                @if (!Model.MicrosoftConfigured)
+                {
+                    <p class="ch-sub mt-2 mb-0">Outlook isn't set up on this server yet: an admin needs to register the app in Microsoft Entra ID and add its client ID and secret. Until then you can demo with a test mailbox.</p>
+                }
+            }
+        </section>
+
+        <section class="ch-card ch-card-flush">
+            <h2>Recent emails</h2>
+            <table class="ch-table mt-2">
+                <thead><tr><th scope="col" style="width:20%">To</th><th scope="col" style="width:40%">Subject</th><th scope="col" style="width:14%">Status</th><th scope="col" style="width:14%">Sent</th><th scope="col" style="width:12%"></th></tr></thead>
+                <tbody>
+                    @if (Model.Recent.Count == 0)
+                    {
+                        <tr><td colspan="5" class="ch-empty-row">No emails yet.</td></tr>
+                    }
+                    @foreach (var e in Model.Recent)
+                    {
+                        <tr>
+                            <th scope="row">
+                                @if (e.ProspectId != Guid.Empty) { <a href="/@(e.IsLead ? "Leads" : "Contacts")/Details/@e.ProspectId">@e.ProspectName</a> } else { @e.To }
+                                <div class="ch-sub fw-normal">@e.To</div>
+                            </th>
+                            <td>@e.Subject @if (e.Error is not null) { <div class="ch-overdue small">@e.Error</div> }</td>
+                            <td><span class="ch-chip @e.Status.ChipClass()">@e.Status.Label()</span></td>
+                            <td>@e.SentLocal?.ToString("d MMM, HH:mm")</td>
+                            <td class="ch-sub">@(e.Automatic ? "Auto-sent" : "")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </section>
+    </div>
+    <aside class="ch-col-narrow">
+        <div class="ch-stat-grid mb-3" style="grid-template-columns:1fr 1fr">
+            <div class="ch-card"><div class="ch-label">Sent, last 7 days</div><div class="ch-metric">@Model.SentThisWeek</div></div>
+            <div class="ch-card"><div class="ch-label">Replies</div><div class="ch-metric">@Model.RepliesThisWeek</div></div>
+        </div>
+        <div class="ch-card ch-info">
+            <div class="fw-semibold mb-1">How sending works</div>
+            <ul class="mb-0 ps-3">
+                <li>Email steps in your work queue get a <strong>Send</strong> button.</li>
+                <li>Steps marked <strong>Send automatically</strong> in a cadence go out on their own when due.</li>
+                <li>The Email button on a lead or contact opens a composer with your templates.</li>
+                <li>People who opted out of email are never emailed.</li>
+            </ul>
+        </div>
+    </aside>
+</div>

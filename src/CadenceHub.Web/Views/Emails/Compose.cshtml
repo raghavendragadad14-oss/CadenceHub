@@ -1,0 +1,75 @@
+@using CadenceHub.Core.Templates
+@model CadenceHub.Web.Controllers.ComposeViewModel
+@{
+    ViewData["Title"] = "Email " + Model.ProspectName;
+    var connected = Model.Mailbox is { Status: MailboxStatus.Connected };
+    var canSend = connected && Model.ToAddress is not null && !Model.OptedOut;
+}
+<div class="ch-page-head">
+    <div><div class="ch-crumb"><a href="@Model.RecordUrl">@Model.ProspectName</a> › Email</div><h1>New email</h1></div>
+</div>
+
+@if (Model.OptedOut)
+{
+    <div class="alert alert-danger">@Model.ProspectName has opted out of email.</div>
+}
+else if (Model.ToAddress is null)
+{
+    <div class="alert alert-warning">@Model.ProspectName has no email address. <a href="@Model.RecordUrl.Replace("Details", "Edit")">Add one</a>.</div>
+}
+@if (!connected)
+{
+    <div class="alert alert-warning">
+        @(Model.Mailbox is { Status: MailboxStatus.NeedsReconnect } ? "Your Outlook sign-in has expired." : "Your mailbox isn't connected yet.")
+        <a href="/Mailbox">Connect it under My email</a> to send from here.
+    </div>
+}
+
+<div class="ch-split">
+    <div class="ch-col-main">
+        <form method="get" asp-action="Compose" class="ch-toolbar">
+            <input type="hidden" name="leadId" value="@Model.LeadId" />
+            <input type="hidden" name="contactId" value="@Model.ContactId" />
+            <label class="ch-label" for="tpl">Start from a template</label>
+            <select id="tpl" name="templateId" class="form-select ch-grow" onchange="this.form.submit()">
+                <option value="">Blank email</option>
+                @foreach (var t in Model.Templates)
+                {
+                    <option value="@t.Value" selected="@t.Selected">@t.Text</option>
+                }
+            </select>
+            <noscript><button type="submit" class="btn btn-outline-primary">Use</button></noscript>
+        </form>
+
+        <form method="post" asp-action="Send" class="ch-card">
+            <input type="hidden" name="leadId" value="@Model.LeadId" />
+            <input type="hidden" name="contactId" value="@Model.ContactId" />
+            @if (Model.UnknownFields.Count > 0)
+            {
+                <div class="alert alert-warning py-2">The template has merge fields we couldn't fill: @string.Join(", ", Model.UnknownFields.Select(f => "{" + f + "}")).</div>
+            }
+            <div class="ch-label">From</div>
+            <div class="mb-2">@(Model.Mailbox?.EmailAddress ?? "No mailbox connected")</div>
+            <div class="ch-label">To</div>
+            <div class="mb-2">@Model.ProspectName @(Model.ToAddress is null ? "" : $"<{Model.ToAddress}>")</div>
+            <label class="ch-label" for="subject">Subject</label>
+            <input class="form-control mb-2" id="subject" name="subject" value="@Model.Subject" maxlength="300" required />
+            <label class="ch-label" for="body">Message</label>
+            <textarea class="form-control mb-3" id="body" name="body" rows="14" required>@Model.Body</textarea>
+            <div class="ch-actions">
+                <button type="submit" class="btn btn-primary" disabled="@(!canSend)">Send</button>
+                <a class="btn btn-outline-primary" href="@Model.RecordUrl">Cancel</a>
+            </div>
+        </form>
+    </div>
+    <aside class="ch-col-narrow">
+        <div class="ch-card ch-info">
+            <div class="fw-semibold mb-2">Merge fields</div>
+            <p class="mb-2">Templates fill these in for you. If you type one here it's sent as written.</p>
+            @foreach (var f in MergeFields.Available)
+            {
+                <div class="mb-1"><code class="ch-merge">{@f.Key}</code> <span class="ch-sub">@f.Description</span></div>
+            }
+        </div>
+    </aside>
+</div>

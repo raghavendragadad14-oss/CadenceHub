@@ -35,7 +35,7 @@
         </div>
         <div class="text-end">
             <span class="ch-badge @type.BadgeClass()" aria-hidden="true">@type.Badge()</span>
-            <div class="mt-1 @(Model.IsOverdue ? "ch-overdue" : "ch-sub")">@(Model.IsOverdue ? "Overdue · " : "")@Model.DueText</div>
+            <div class="mt-1 @(Model.IsOverdue ? "ch-overdue" : "ch-sub")">@Model.DueText</div>
         </div>
     </section>
 
@@ -77,14 +77,32 @@
                             <input class="form-control mb-2" id="em-subject" name="subject" value="@Model.Subject" maxlength="300" />
                             <label class="ch-label" for="em-body">Message</label>
                             <textarea class="form-control mb-2" id="em-body" name="body" rows="12">@Model.Body</textarea>
-                            <div class="ch-info ch-card mb-3">Sending from Outlook comes in phase 2. For now, open the email in your mail app, send it, then mark it as sent here.</div>
-                            <div class="ch-actions">
-                                @if (mailto is not null && !p.EmailOptOut)
-                                {
-                                    <a class="btn btn-outline-primary" id="mailto" href="@mailto">Open in mail app</a>
-                                }
-                                <button type="submit" class="btn btn-primary" disabled="@(!Model.CanWork)">Mark as sent</button>
-                            </div>
+                            @if (Model.Mailbox is { Status: MailboxStatus.Connected } mb)
+                            {
+                                <div class="ch-sub mb-3">Sends from <strong>@mb.EmailAddress</strong>@(mb.Provider == MailProviderKind.TestMailbox ? " (test mailbox: nothing leaves the app)" : ""). Replies are matched automatically.</div>
+                                <div class="ch-actions">
+                                    <button type="submit" formaction="/work-queue/SendEmail/@Model.Task.Id" class="btn btn-primary ch-btn-lg" disabled="@(!Model.CanWork || p.Email is null || p.EmailOptOut)">Send email</button>
+                                    <button type="submit" class="btn btn-outline-primary" disabled="@(!Model.CanWork)" title="Use this if you already sent it another way">Mark as sent without sending</button>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="ch-info ch-card mb-3">
+                                    @(Model.Mailbox is { Status: MailboxStatus.NeedsReconnect } ? "Your Outlook sign-in has expired." : "Connect your mailbox to send from here.")
+                                    <a href="/Mailbox">Go to My email</a>. Or open the email in your mail app, send it, then mark it as sent.
+                                </div>
+                                <div class="ch-actions">
+                                    @if (mailto is not null && !p.EmailOptOut)
+                                    {
+                                        <a class="btn btn-outline-primary" id="mailto" href="@mailto">Open in mail app</a>
+                                    }
+                                    <button type="submit" class="btn btn-primary" disabled="@(!Model.CanWork)">Mark as sent</button>
+                                </div>
+                            }
+                            @if (Model.AutoSend)
+                            {
+                                <p class="ch-sub mt-2 mb-0">This step is set to send automatically once your mailbox is connected.</p>
+                            }
                         </form>
                         break;
 

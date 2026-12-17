@@ -33,7 +33,7 @@
             }
             @if (!string.IsNullOrWhiteSpace(p.Email) && !p.EmailOptOut)
             {
-                <a class="btn btn-outline-primary" href="mailto:@p.Email">Email</a>
+                <a class="btn btn-outline-primary" href="/Emails/Compose?@(Model.IsLead ? "leadId" : "contactId")=@p.Id">Email</a>
             }
             <a class="btn btn-outline-primary" href="/@ctl/Edit/@p.Id">Edit</a>
             <form asp-controller="@ctl" asp-action="Delete" asp-route-id="@p.Id" method="post" onsubmit="return confirm('Delete @p.FullName and their activity? This can\'t be undone.')">

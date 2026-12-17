@@ -1,0 +1,43 @@
+@model List<CadenceHub.Web.Controllers.SentEmailRow>
+@{
+    ViewData["Title"] = "Test outbox";
+}
+<div class="ch-page-head">
+    <div><div class="ch-crumb"><a href="/Mailbox">My email</a> › Test outbox</div><h1>Test outbox</h1></div>
+</div>
+<div class="ch-card ch-info mb-3">These emails were "sent" from your test mailbox and never left the app. Use the buttons to pretend a prospect replied or an address bounced, to see what the app does.</div>
+<section class="ch-card ch-card-flush">
+    <table class="ch-table">
+        <thead><tr><th scope="col" style="width:20%">Prospect</th><th scope="col" style="width:32%">Subject</th><th scope="col" style="width:10%">Status</th><th scope="col" style="width:12%">When</th><th scope="col" style="width:26%">Simulate</th></tr></thead>
+        <tbody>
+            @if (Model.Count == 0)
+            {
+                <tr><td colspan="5" class="ch-empty-row">Nothing sent yet. Send an email step from the <a href="/work-queue">work queue</a>.</td></tr>
+            }
+            @foreach (var e in Model)
+            {
+                <tr>
+                    <th scope="row">
+                        @if (e.ProspectId != Guid.Empty) { <a href="/@(e.IsLead ? "Leads" : "Contacts")/Details/@e.ProspectId">@e.ProspectName</a> }
+                        <div class="ch-sub fw-normal">@e.To</div>
+                    </th>
+                    <td>@e.Subject</td>
+                    <td><span class="ch-chip @e.Status.ChipClass()">@e.Status.Label()</span></td>
+                    <td>@e.SentLocal?.ToString("d MMM, HH:mm")</td>
+                    <td>
+                        @if (e.Status == EmailStatus.Sent)
+                        {
+                            <form asp-action="Simulate" method="post" class="d-flex gap-1 flex-wrap">
+                                <input type="hidden" name="id" value="@e.Id" />
+                                <label class="visually-hidden" for="reply-@e.Id">Reply text</label>
+                                <input id="reply-@e.Id" name="text" class="form-control form-control-sm" style="max-width:220px" placeholder="Thanks, can we talk Thursday?" />
+                                <button type="submit" name="kind" value="reply" class="btn btn-sm btn-primary">Reply</button>
+                                <button type="submit" name="kind" value="bounce" class="btn btn-sm btn-outline-primary">Bounce</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</section>

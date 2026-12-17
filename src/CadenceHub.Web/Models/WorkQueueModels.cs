@@ -42,4 +42,9 @@ public class WorkStepViewModel
     public bool CanWork { get; init; }
     public string? BlockedReason { get; init; }
     public ActivityPanelViewModel Activity { get; init; } = null!;
+
+    /// <summary>The rep's mailbox, or null when none is connected.</summary>
+    public MailboxConnection? Mailbox { get; init; }
+
+    public bool AutoSend { get; init; }
 }

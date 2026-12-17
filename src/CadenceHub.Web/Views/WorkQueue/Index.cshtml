@@ -76,7 +76,7 @@
                         @r.StepName @if (r.Priority == StepPriority.High) { <span class="ch-chip ch-chip-red ms-1">High</span> }
                         <div class="ch-sub">Step @r.StepOrder · <a href="/Cadences/Details/@r.CadenceId">@r.CadenceName</a></div>
                     </td>
-                    <td class="@(r.IsOverdue ? "ch-overdue" : "")">@(r.IsOverdue ? "Overdue · " : "")@r.DueText</td>
+                    <td class="@(r.IsOverdue ? "ch-overdue" : "")">@r.DueText</td>
                     <td><a class="btn btn-sm btn-primary" href="/work-queue/Step/@r.TaskId">Work</a></td>
                 </tr>
             }

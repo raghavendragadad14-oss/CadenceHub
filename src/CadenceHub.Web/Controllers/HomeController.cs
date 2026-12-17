@@ -11,7 +11,7 @@ namespace CadenceHub.Web.Controllers;
 
 public record HomeViewModel(
     string FirstName, DateTime NowLocal, int DueNow, int Overdue, int EmailsThisWeek, int CallsThisWeek,
-    int MeetingsThisWeek, int ProspectCount, int ActiveCadences, Guid? FirstTaskId);
+    int MeetingsThisWeek, int ProspectCount, int ActiveCadences, Guid? FirstTaskId, int RepliesThisWeek = 0);
 
 public class HomeController(AppDbContext db, IClock clock) : Controller
 {
@@ -41,7 +41,9 @@ public class HomeController(AppDbContext db, IClock clock) : Controller
             await db.Activities.CountAsync(a => a.OwnerId == me && a.Type == ActivityType.Event && a.CreatedAtUtc >= weekStartUtc),
             await db.Leads.CountAsync() + await db.Contacts.CountAsync(),
             await db.Cadences.CountAsync(c => c.Status == CadenceStatus.Active),
-            await due.OrderBy(t => t.Step!.Priority == StepPriority.High ? 0 : 1).ThenBy(t => t.DueAtUtc).Select(t => (Guid?)t.Id).FirstOrDefaultAsync()));
+            await due.OrderBy(t => t.Step!.Priority == StepPriority.High ? 0 : 1).ThenBy(t => t.DueAtUtc).Select(t => (Guid?)t.Id).FirstOrDefaultAsync(),
+            await db.EmailMessages.CountAsync(e => e.UserId == me && e.Direction == EmailDirection.Inbound && e.Status == EmailStatus.Received
+                                                   && e.SentAtUtc >= weekStartUtc && !e.Subject.StartsWith("Undeliverable"))));
     }
 
     [AllowAnonymous]

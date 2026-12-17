@@ -24,7 +24,11 @@
         <div class="ch-metric">@Model.DueNow</div>
         @if (Model.Overdue > 0) { <div class="ch-overdue small">@Model.Overdue overdue</div> }
     </a>
-    <div class="ch-card"><div class="ch-label">Emails sent this week</div><div class="ch-metric">@Model.EmailsThisWeek</div></div>
+    <a class="ch-card text-decoration-none" href="/Mailbox">
+        <div class="ch-label">Emails sent this week</div>
+        <div class="ch-metric">@Model.EmailsThisWeek</div>
+        <div class="ch-sub">@Model.RepliesThisWeek @(Model.RepliesThisWeek == 1 ? "reply" : "replies")</div>
+    </a>
     <div class="ch-card"><div class="ch-label">Calls this week</div><div class="ch-metric">@Model.CallsThisWeek</div></div>
     <div class="ch-card"><div class="ch-label">Meetings booked this week</div><div class="ch-metric">@Model.MeetingsThisWeek</div></div>
 </div>

@@ -2,7 +2,9 @@ using CadenceHub.Core.Abstractions;
 using CadenceHub.Infrastructure;
 using CadenceHub.Infrastructure.Cadences;
 using CadenceHub.Infrastructure.Data;
+using CadenceHub.Infrastructure.Email;
 using CadenceHub.Infrastructure.Imports;
+using Microsoft.AspNetCore.DataProtection;
 using CadenceHub.Web.Infrastructure;
 using Hangfire;
 using Microsoft.AspNetCore.Authorization;
@@ -18,6 +20,12 @@ builder.Services.AddSerilog((services, logger) => logger
     .Enrich.FromLogContext());
 
 builder.Services.AddInfrastructure(builder.Configuration);
+
+// Encryption keys (used for cookies and stored mailbox tokens) live in the database,
+// so they survive restarts and are shared by every server.
+builder.Services.AddDataProtection()
+    .PersistKeysToDbContext<AppDbContext>()
+    .SetApplicationName("CadenceHub");
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();
@@ -126,6 +134,10 @@ if (hangfireEnabled)
 
     app.Services.GetRequiredService<IRecurringJobManager>()
         .AddOrUpdate<WaitStepJob>("cadence-wait-steps", j => j.RunAsync(), Cron.Minutely());
+    app.Services.GetRequiredService<IRecurringJobManager>()
+        .AddOrUpdate<EmailJobs>("email-auto-send", j => j.AutoSendAsync(), Cron.Minutely());
+    app.Services.GetRequiredService<IRecurringJobManager>()
+        .AddOrUpdate<EmailJobs>("email-reply-sync", j => j.SyncRepliesAsync(), "*/2 * * * *");
 }
 
 app.Run();

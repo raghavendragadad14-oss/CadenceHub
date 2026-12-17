@@ -1,6 +1,7 @@
 using CadenceHub.Core.Abstractions;
 using CadenceHub.Core.Entities;
 using CadenceHub.Infrastructure.Data;
+using CadenceHub.Infrastructure.Email;
 using CadenceHub.Web.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -16,11 +17,13 @@ public class ActivityInput
     public StepOutcome Outcome { get; set; }
     public DateTime? Due { get; set; }
     public DateTime? Start { get; set; }
+    public int DurationMinutes { get; set; } = 30;
+    public bool SendInvite { get; set; }
     public string? ReturnUrl { get; set; }
 }
 
 /// <summary>Quick actions in the Activity panel: log a call, new task, new event, note, mark done.</summary>
-public class ActivitiesController(AppDbContext db, IClock clock) : AppController
+public class ActivitiesController(AppDbContext db, EmailService email, IClock clock) : AppController
 {
     [HttpPost]
     public async Task<IActionResult> LogCall(ActivityInput input) =>
@@ -50,7 +53,20 @@ public class ActivitiesController(AppDbContext db, IClock clock) : AppController
             return BackOrHome(input.ReturnUrl);
         }
 
-        return await AddAsync(input, ActivityType.Event, ActivityStatus.Open, input.Subject.Trim(), User.LocalToUtc(input.Start.Value), "Event created.");
+        var startUtc = User.LocalToUtc(input.Start.Value);
+        if (input.SendInvite)
+        {
+            var minutes = Math.Clamp(input.DurationMinutes, 5, 480);
+            var sent = await TryRunAsync(() => email.SendMeetingInviteAsync(
+                UserId, input.LeadId, input.ContactId, input.Subject.Trim(), input.Body, startUtc, startUtc.AddMinutes(minutes)));
+            if (!sent)
+            {
+                return BackOrHome(input.ReturnUrl);
+            }
+        }
+
+        return await AddAsync(input, ActivityType.Event, ActivityStatus.Open, input.Subject.Trim(), startUtc,
+            input.SendInvite ? "Event created and invite sent." : "Event created.");
     }
 
     [HttpPost]

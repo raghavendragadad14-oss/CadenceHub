@@ -34,12 +34,14 @@ public class StepForm
 
     [StringLength(4000)]
     public string? Instructions { get; set; }
+
+    public bool AutoSend { get; set; }
 }
 
 public record StepView(
     Guid Id, int Order, StepType Type, string Name, int DelayDays, StepPriority Priority,
     Guid? TemplateId, string? TemplateName, LinkedInAction? LinkedInAction, string? Instructions,
-    int OpenTasks);
+    int OpenTasks, bool AutoSend = false);
 
 public record MemberRow(
     Guid EnrollmentId, Guid ProspectId, bool IsLead, string Name, string? Company,
