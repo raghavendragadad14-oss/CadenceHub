@@ -90,6 +90,32 @@ public partial class Phase1FlowTests
         Assert.Contains("Kiran Calltest", await client.GetStringAsync("/Calls"));
     }
 
+    [Fact]
+    public async Task Dialer_pad_looks_up_and_calls_a_typed_number()
+    {
+        var client = await SignedInClientAsync();
+        await PostAsync(client, "/Calls", "/Calls/SetNumber", new() { ["number"] = "+91 99000 11122" });
+        var leadId = IdFrom(await PostAsync(client, "/Leads/Create", "/Leads/Create", new()
+        {
+            ["FirstName"] = "Pad", ["LastName"] = "Dialtest", ["Company"] = "Gamma Co", ["MobilePhone"] = "+91 97400 12121",
+            ["Status"] = "New", ["OwnerId"] = await AdminIdAsync(),
+        }));
+
+        var home = await client.GetStringAsync("/");
+        Assert.Contains("aria-label=\"Dialer pad\"", home);
+        Assert.Contains("data-dialpad", home);
+
+        var found = JsonDocument.Parse(await client.GetStringAsync("/Calls/Lookup?number=097400%2012121")).RootElement;
+        Assert.True(found.GetProperty("allowed").GetBoolean());
+        Assert.Equal("Pad Dialtest", found.GetProperty("matches")[0].GetProperty("name").GetString());
+        Assert.False(JsonDocument.Parse(await client.GetStringAsync("/Calls/Lookup?number=12")).RootElement.GetProperty("valid").GetBoolean());
+
+        var started = await PostJsonAsync(client, "/", "/Calls/Start", new() { ["number"] = "097400 12121" });
+        var callId = started.GetProperty("id").GetGuid();
+        Assert.Equal(Guid.Parse(leadId.ToString()), await WithDbAsync(db => db.PhoneCalls.Where(c => c.Id == callId).Select(c => c.LeadId!.Value).SingleAsync()));
+        await PostJsonAsync(client, "/", $"/Calls/HangUp/{callId}", new());
+    }
+
     private static async Task<JsonElement> PostJsonAsync(HttpClient client, string pageUrl, string postUrl, Dictionary<string, string> fields)
     {
         var page = await client.GetAsync(pageUrl);

@@ -1,0 +1,79 @@
+@model CadenceHub.Infrastructure.Calls.CallSetup
+@{
+    var keys = new (string Key, string Letters)[]
+    {
+        ("1", ""), ("2", "ABC"), ("3", "DEF"), ("4", "GHI"), ("5", "JKL"), ("6", "MNO"),
+        ("7", "PQRS"), ("8", "TUV"), ("9", "WXYZ"), ("+", ""), ("0", ""),
+    };
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+}
+<div class="offcanvas offcanvas-end ch-dialpad" tabindex="-1" id="dialpad" aria-labelledby="dialpad-title" data-call-scope data-dialpad>
+    <div class="offcanvas-header">
+        <h2 class="offcanvas-title h5 mb-0" id="dialpad-title">Dialer pad</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body">
+        @if (!Model.IsReady)
+        {
+            <p>Add the phone we should ring for you under <a href="/Calls">My calls</a>, then you can dial any number from here.</p>
+        }
+        else
+        {
+            <div class="ch-callbar mb-3" data-callbar>
+                @Html.AntiForgeryToken()
+                <div class="ch-call-live d-none" data-call-live role="status" aria-live="polite">
+                    <span class="ch-call-dot" aria-hidden="true"></span>
+                    <div class="flex-grow-1">
+                        <div class="fw-semibold" data-call-label>Starting…</div>
+                        <div class="ch-sub" data-call-to></div>
+                    </div>
+                    <div class="ch-call-timer" data-call-timer>0:00</div>
+                    <button type="button" class="btn btn-danger" data-call-hangup>Hang up</button>
+                </div>
+                <div data-call-idle>
+                    <label class="ch-label" for="dial-number">Number</label>
+                    <input class="form-control ch-dial-input" id="dial-number" name="call-number" type="tel" inputmode="tel"
+                           autocomplete="off" maxlength="30" placeholder="+91 98200 12345" />
+                    <div class="small mt-1 ch-dial-match" data-dial-match aria-live="polite"></div>
+                    <div class="ch-keypad my-3" role="group" aria-label="Keypad">
+                        @foreach (var k in keys)
+                        {
+                            <button type="button" class="ch-key" data-key="@k.Key" aria-label="@(k.Key == "+" ? "Plus" : k.Key)">
+                                <span>@k.Key</span>@if (k.Letters.Length > 0) { <small>@k.Letters</small> }
+                            </button>
+                        }
+                        <button type="button" class="ch-key" data-key="back" aria-label="Delete last digit"><span>⌫</span></button>
+                    </div>
+                    <button type="button" class="btn btn-primary w-100 ch-btn-lg" data-call-start>Call</button>
+                    <div class="ch-sub mt-2" data-call-hint>We'll ring your phone (@Model.AgentNumber) first, then dial this number.</div>
+                    @if (Model.Provider == TelephonyProviderKind.Test)
+                    {
+                        <div class="ch-sub mt-1" data-call-hint>Test calling: no phone rings. Numbers ending 0000 don't answer, 1111 are busy.</div>
+                    }
+                </div>
+                <div class="alert alert-danger py-2 mt-2 mb-0 d-none" data-call-error role="alert"></div>
+            </div>
+
+            <form method="post" asp-controller="Calls" asp-action="Log" class="d-none" data-call-logform>
+                <input type="hidden" name="callId" data-call-id />
+                <input type="hidden" name="returnUrl" value="@returnUrl" />
+                <fieldset class="mb-2">
+                    <legend class="ch-label">How did it go?</legend>
+                    @foreach (var o in CallService.Outcomes)
+                    {
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="outcome" id="pad-o-@o" value="@o" checked="@(o == StepOutcome.Connected)" />
+                            <label class="form-check-label" for="pad-o-@o">@o.Label()</label>
+                        </div>
+                    }
+                </fieldset>
+                <label class="ch-label" for="pad-notes">Notes</label>
+                <textarea class="form-control mb-3" id="pad-notes" name="notes" rows="3" maxlength="4000" data-call-notes></textarea>
+                <div class="ch-actions">
+                    <button type="submit" class="btn btn-primary" data-call-save>Save call</button>
+                    <button type="button" class="btn btn-outline-primary" data-bs-dismiss="offcanvas">Log later</button>
+                </div>
+            </form>
+        }
+    </div>
+</div>

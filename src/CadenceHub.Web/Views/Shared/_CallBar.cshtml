@@ -57,15 +57,14 @@
             <input type="hidden" name="call-number" value="@first.Number" />
         }
         <button type="button" class="btn btn-primary ch-btn-lg" data-call-start>Call @(Model.Numbers.Count > 1 ? Model.ProspectName : first.Number)</button>
-        <div class="ch-sub mt-2">
+        <div class="ch-sub mt-2" data-call-hint>
             We'll ring your phone (@setup.AgentNumber) first, then connect you to @Model.ProspectName.
             @if (setup.RecordCalls) { <text>Calls are recorded.</text> }
         </div>
         @if (setup.Provider == TelephonyProviderKind.Test)
         {
-            <div class="ch-sub mt-1">Test calling: no phone rings. Numbers ending 0000 don't answer, 1111 are busy, 9999 are invalid.</div>
+            <div class="ch-sub mt-1" data-call-hint>Test calling: no phone rings. Numbers ending 0000 don't answer, 1111 are busy, 9999 are invalid.</div>
         }
     </div>
     <div class="alert alert-danger py-2 mt-2 mb-0 d-none" data-call-error role="alert"></div>
 </div>
-<script src="~/js/calls.js" asp-append-version="true" defer></script>

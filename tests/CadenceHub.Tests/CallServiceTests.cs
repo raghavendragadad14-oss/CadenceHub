@@ -14,14 +14,14 @@ public sealed class CallTestDb : IDisposable
     public const string ProspectPhone = "+91 98200 77889";
     public const string ProspectE164 = "+919820077889";
 
-    public CallTestDb(string provider = "Test", bool record = false, string? agentNumber = "+919900011122")
+    public CallTestDb(string provider = "Test", bool record = false, string? agentNumber = "+919900011122", string[]? countries = null)
     {
         T = new TestDb();
         T.Db.Users.Add(new AppUser { Id = T.UserId, UserName = "rep@x.com", Email = "rep@x.com", FirstName = "Ravi", LastName = "Kumar", PhoneNumber = agentNumber });
         T.Db.SaveChanges();
         Provider = new TestTelephonyProvider(T.Clock);
         Calls = new CallService(T.Db, [Provider], T.Engine, T.Clock,
-            Options.Create(new TelephonyOptions { Provider = provider, RecordCalls = record }),
+            Options.Create(new TelephonyOptions { Provider = provider, RecordCalls = record, AllowedCountryCodes = countries ?? [] }),
             Options.Create(new TwilioOptions()), NullLogger<CallService>.Instance);
     }
 
@@ -39,6 +39,16 @@ public sealed class CallTestDb : IDisposable
 
     public Task<PhoneCall> CallAsync(Lead lead, string? number = null, Guid? stepTaskId = null) =>
         Calls.StartAsync(new CallStartRequest(T.UserId, lead.Id, null, number ?? lead.Phone!, stepTaskId));
+
+    /// <summary>A call typed into the dialer pad.</summary>
+    public Task<PhoneCall> DialAsync(string number) =>
+        Calls.StartAsync(new CallStartRequest(T.UserId, null, null, number));
+
+    public async Task<PhoneCall> TalkAndHangUpAsync(PhoneCall call, int seconds = 30)
+    {
+        await AfterAsync(call, seconds);
+        return await Calls.HangUpAsync(call.Id, T.UserId);
+    }
 
     public async Task<PhoneCall> AfterAsync(PhoneCall call, int seconds)
     {
@@ -269,6 +279,87 @@ public class CallServiceTests
         Assert.Contains("verified numbers", TwilioTelephonyProvider.Explain(HttpStatusCode.BadRequest, 21219));
         Assert.Contains("Geo permissions", TwilioTelephonyProvider.Explain(HttpStatusCode.BadRequest, 21215));
         Assert.Contains("auth token", TwilioTelephonyProvider.Explain(HttpStatusCode.Unauthorized, null));
+    }
+
+    [Fact]
+    public async Task Dialer_pad_links_a_typed_number_to_its_lead()
+    {
+        using var c = new CallTestDb();
+        var lead = c.Lead("+91 98200 77889");
+
+        var call = await c.DialAsync("098200-77889");
+        Assert.Equal(lead.Id, call.LeadId);
+        Assert.Null(call.ContactId);
+
+        await c.TalkAndHangUpAsync(call);
+        await c.Calls.LogAsync(call.Id, c.T.UserId, StepOutcome.Connected, "Called from the pad");
+        Assert.Contains(c.T.Db.Activities, a => a.LeadId == lead.Id && a.PhoneCallId == call.Id && a.Body == "Called from the pad");
+    }
+
+    [Fact]
+    public async Task Dialer_pad_finds_contacts_too()
+    {
+        using var c = new CallTestDb();
+        var contact = new Contact { FirstName = "Anil", LastName = "Rao", MobilePhone = "9845011223", OwnerId = c.T.UserId };
+        c.T.Db.Contacts.Add(contact);
+        await c.T.Db.SaveChangesAsync();
+
+        var matches = await c.Calls.FindByNumberAsync("+919845011223");
+        Assert.Equal(contact.Id, Assert.Single(matches).Id);
+        Assert.Equal(contact.Id, (await c.DialAsync("+91 98450 11223")).ContactId);
+    }
+
+    [Fact]
+    public async Task Unknown_numbers_are_saved_under_my_calls_only()
+    {
+        using var c = new CallTestDb();
+        var call = await c.DialAsync("+91 80 4000 1234");
+        Assert.Null(call.LeadId);
+        Assert.Null(call.ContactId);
+
+        await c.TalkAndHangUpAsync(call);
+        await c.Calls.LogAsync(call.Id, c.T.UserId, StepOutcome.WrongNumber, "Reception");
+
+        Assert.NotNull(call.LoggedAtUtc);
+        Assert.Equal("Reception", call.Notes);
+        Assert.Null(call.ActivityId);
+        Assert.Empty(c.T.Db.Activities);
+
+        // The auto-log job skips them without failing.
+        var other = await c.DialAsync("+91 80 4000 5678");
+        await c.TalkAndHangUpAsync(other);
+        c.T.Clock.UtcNow = c.T.Clock.UtcNow.Add(CallService.AutoLogAfter).AddMinutes(1);
+        await c.Calls.SyncOpenCallsAsync();
+        Assert.NotNull(other.LoggedAtUtc);
+        Assert.Empty(c.T.Db.Activities);
+    }
+
+    [Fact]
+    public async Task Dialer_pad_blocks_do_not_call_numbers_and_rejects_junk()
+    {
+        using var c = new CallTestDb();
+        var lead = c.Lead("+91 98200 77889");
+        lead.DoNotCall = true;
+        await c.T.Db.SaveChangesAsync();
+
+        var ex = await Assert.ThrowsAsync<BusinessRuleException>(() => c.DialAsync("9820077889"));
+        Assert.Contains("Do not call", ex.Message);
+        await Assert.ThrowsAsync<BusinessRuleException>(() => c.DialAsync("12"));
+        await Assert.ThrowsAsync<BusinessRuleException>(() =>
+            c.Calls.StartAsync(new CallStartRequest(c.T.UserId, null, null, "+91 80 4000 1234", Guid.NewGuid())));
+        Assert.Empty(c.T.Db.PhoneCalls);
+    }
+
+    [Fact]
+    public async Task Admins_can_limit_which_countries_are_called()
+    {
+        using var c = new CallTestDb(countries: ["91"]);
+
+        var ex = await Assert.ThrowsAsync<BusinessRuleException>(() => c.DialAsync("+1 415 555 0100"));
+        Assert.Contains("country", ex.Message);
+        Assert.False(c.Calls.CountryAllowed("+14155550100"));
+        Assert.True(c.Calls.CountryAllowed("+919820077889"));
+        Assert.Equal(CallStatus.CallingRep, (await c.DialAsync("+91 80 4000 1234")).Status);
     }
 
     [Fact]

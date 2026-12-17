@@ -223,3 +223,17 @@ body { min-height: 100vh; }
 @media (prefers-reduced-motion: reduce) { .ch-call-dot { animation: none; } }
 .ch-audio { height: 32px; max-width: 220px; }
 .ch-call-live.ended { margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid #e5ebf2; }
+
+/* Dialer pad */
+.ch-header-btn { width: 36px; height: 36px; border-radius: 50%; border: 0; background: rgba(255,255,255,.12); color: #fff; display: inline-flex; align-items: center; justify-content: center; margin-right: 10px; }
+.ch-header-btn:hover, .ch-header-btn:focus-visible { background: rgba(255,255,255,.24); }
+.ch-dialpad { --bs-offcanvas-width: 340px; }
+.ch-dial-input { font-size: 22px; text-align: center; letter-spacing: .5px; font-variant-numeric: tabular-nums; }
+.ch-dial-match { min-height: 2.6em; text-align: center; }
+.ch-keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.ch-key { height: 56px; border: 1px solid #d8e2ee; border-radius: 10px; background: #fff; color: #0C447C; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; }
+.ch-key span { font-size: 22px; font-weight: 500; }
+.ch-key small { font-size: 9px; letter-spacing: 1px; color: #6b7785; }
+.ch-key:hover { background: #E6F1FB; }
+.ch-key:active { background: #cfe3f7; }
+.ch-dialpad .ch-callbar { border: 0; padding: 0; }

@@ -1,5 +1,6 @@
 @using CadenceHub.Core.Security
 @using CadenceHub.Infrastructure.Identity
+@inject CadenceHub.Infrastructure.Calls.CallService CallsSvc
 @{
     var active = ViewData["ActiveNav"] as string ?? "home";
     var navItems = new (string Key, string Text, string Href)[]
@@ -15,6 +16,7 @@
     };
     var displayName = User.FindFirst(AppClaimsPrincipalFactory.FullNameClaim)?.Value ?? User.Identity?.Name ?? "";
     var initials = User.FindFirst(AppClaimsPrincipalFactory.InitialsClaim)?.Value ?? "?";
+    var callSetup = User.Identity?.IsAuthenticated == true ? await CallsSvc.GetSetupAsync(User.Id()) : null;
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -36,6 +38,12 @@
             <input id="global-search" name="q" type="search" value="@Context.Request.Query["q"]" placeholder="Search leads, contacts, accounts" />
         </form>
         <div class="ch-header-spacer"></div>
+        @if (callSetup is { IsAvailable: true })
+        {
+            <button class="ch-header-btn" type="button" data-bs-toggle="offcanvas" data-bs-target="#dialpad" aria-controls="dialpad" aria-label="Dialer pad" title="Dialer pad">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z" /></svg>
+            </button>
+        }
         <div class="dropdown">
             <button class="ch-avatar" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Account menu">
                 @initials
@@ -78,7 +86,12 @@
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    @if (callSetup is { IsAvailable: true })
+    {
+        <partial name="_DialerPad" model="callSetup" />
+    }
     <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/calls.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

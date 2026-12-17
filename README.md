@@ -83,7 +83,10 @@ prospect from the company number. The call bar shows the status and a timer; aft
 picks an outcome and adds notes. A call step then moves on to the next step.
 
 - Calls are tracked by asking the provider for their status, so no public webhook URL is needed.
-- People marked **Do not call** can't be called, and only the prospect's own numbers can be dialled.
+- People marked **Do not call** can't be called. From a record, only the prospect's own numbers can be dialled.
+- The **dialer pad** (phone button in the header) calls any typed number. It says whose number it is
+  before you call; the call is logged on that lead or contact, or under My calls as "Unknown number".
+- `Telephony:AllowedCountryCodes` limits which countries can be called, e.g. `["91"]`. Empty allows any.
 - Ended one-off calls nobody logged are added to the timeline after 15 minutes (job `call-status-sync`).
 - In development, `Telephony:Provider` is `Test`: calls are simulated and no phone rings.
   Numbers ending in 0000 don't answer, 1111 are busy, 9999 are invalid.

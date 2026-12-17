@@ -75,20 +75,43 @@ public class CallService(
             throw new BusinessRuleException("Add the phone number we should ring for you under My calls first.");
         }
 
-        ProspectBase prospect = req.LeadId is { } l ? await db.Leads.FirstOrDefaultAsync(x => x.Id == l, ct) ?? throw new BusinessRuleException("That lead no longer exists.")
-            : req.ContactId is { } c ? await db.Contacts.FirstOrDefaultAsync(x => x.Id == c, ct) ?? throw new BusinessRuleException("That contact no longer exists.")
-            : throw new BusinessRuleException("Choose who to call.");
-        if (prospect.DoNotCall)
+        string to;
+        Guid? leadId = req.LeadId, contactId = req.ContactId;
+        if (req.LeadId is not null || req.ContactId is not null)
         {
-            throw new BusinessRuleException($"{prospect.FullName} is marked Do not call.");
+            ProspectBase prospect = req.LeadId is { } l ? await db.Leads.FirstOrDefaultAsync(x => x.Id == l, ct) ?? throw new BusinessRuleException("That lead no longer exists.")
+                : await db.Contacts.FirstOrDefaultAsync(x => x.Id == req.ContactId, ct) ?? throw new BusinessRuleException("That contact no longer exists.");
+            if (prospect.DoNotCall)
+            {
+                throw new BusinessRuleException($"{prospect.FullName} is marked Do not call.");
+            }
+
+            // From a record, only the prospect's own numbers can be dialled.
+            var allowed = new[] { prospect.Phone, prospect.MobilePhone }.Select(Normalize).Where(n => n is not null).ToList();
+            to = Normalize(req.Number) ?? "";
+            if (!allowed.Contains(to))
+            {
+                throw new BusinessRuleException($"Pick one of {prospect.FullName}'s phone numbers.");
+            }
+        }
+        else
+        {
+            // Dialer pad: any number, linked to the lead or contact it belongs to.
+            if (req.StepTaskId is not null) throw new BusinessRuleException("Call steps are called from the work queue.");
+            to = Normalize(req.Number) ?? throw new BusinessRuleException("That doesn't look like a phone number.");
+            var matches = await FindByNumberAsync(to, ct);
+            if (matches.FirstOrDefault(m => m.DoNotCall) is { } blocked)
+            {
+                throw new BusinessRuleException($"This number belongs to {blocked.FullName}, who is marked Do not call.");
+            }
+
+            leadId = matches.OfType<Lead>().Select(m => (Guid?)m.Id).FirstOrDefault();
+            contactId = leadId is null ? matches.OfType<Contact>().Select(m => (Guid?)m.Id).FirstOrDefault() : null;
         }
 
-        // Only the prospect's own numbers can be dialled.
-        var to = Normalize(req.Number);
-        var allowed = new[] { prospect.Phone, prospect.MobilePhone }.Select(Normalize).Where(n => n is not null).ToList();
-        if (to is null || !allowed.Contains(to))
+        if (!CountryAllowed(to))
         {
-            throw new BusinessRuleException($"Pick one of {prospect.FullName}'s phone numbers.");
+            throw new BusinessRuleException("Calls to this country aren't allowed. Ask an admin if you need it.");
         }
 
         if (req.StepTaskId is { } taskId)
@@ -116,8 +139,8 @@ public class CallService(
         var call = new PhoneCall
         {
             UserId = req.UserId,
-            LeadId = req.LeadId,
-            ContactId = req.ContactId,
+            LeadId = leadId,
+            ContactId = contactId,
             StepTaskId = req.StepTaskId,
             Provider = provider.Kind,
             AgentNumber = setup.AgentNumber,
@@ -146,6 +169,29 @@ public class CallService(
         log.LogInformation("Call {CallId} started by {UserId} via {Provider}", call.Id, req.UserId, provider.Kind);
         return call;
     }
+
+    /// <summary>
+    /// Leads and contacts with this number, leads first. Numbers are stored as people typed them,
+    /// so candidates are found by their last four digits and then compared in full.
+    /// </summary>
+    public async Task<List<ProspectBase>> FindByNumberAsync(string e164, CancellationToken ct = default)
+    {
+        var last4 = e164[^4..];
+        var leads = await db.Leads.AsNoTracking()
+            .Where(x => (x.Phone != null && x.Phone.Contains(last4)) || (x.MobilePhone != null && x.MobilePhone.Contains(last4)))
+            .OrderByDescending(x => x.UpdatedAtUtc ?? x.CreatedAtUtc).Take(100).ToListAsync(ct);
+        var contacts = await db.Contacts.AsNoTracking()
+            .Where(x => (x.Phone != null && x.Phone.Contains(last4)) || (x.MobilePhone != null && x.MobilePhone.Contains(last4)))
+            .OrderByDescending(x => x.UpdatedAtUtc ?? x.CreatedAtUtc).Take(100).ToListAsync(ct);
+
+        bool Same(ProspectBase p) => Normalize(p.Phone) == e164 || Normalize(p.MobilePhone) == e164;
+        return leads.Where(Same).Cast<ProspectBase>().Concat(contacts.Where(Same)).ToList();
+    }
+
+    /// <summary>Empty AllowedCountryCodes means any country.</summary>
+    public bool CountryAllowed(string e164) =>
+        options.Value.AllowedCountryCodes is not { Length: > 0 } codes
+        || codes.Any(c => e164.StartsWith("+" + c.Trim().TrimStart('+'), StringComparison.Ordinal));
 
     /// <summary>The rep's own call, with its status brought up to date.</summary>
     public async Task<PhoneCall?> GetAsync(Guid callId, Guid userId, CancellationToken ct = default)
@@ -302,8 +348,11 @@ public class CallService(
     public static string FormatDuration(int seconds) =>
         seconds >= 3600 ? $"{seconds / 3600}:{seconds % 3600 / 60:00}:{seconds % 60:00}" : $"{seconds / 60}:{seconds % 60:00}";
 
-    private async Task<Guid> AddActivityAsync(PhoneCall call, StepOutcome outcome, string? notes, CancellationToken ct)
+    /// <summary>Adds the call to its record's timeline. Calls to unknown numbers have no timeline.</summary>
+    private async Task<Guid?> AddActivityAsync(PhoneCall call, StepOutcome outcome, string? notes, CancellationToken ct)
     {
+        if (call.LeadId is null && call.ContactId is null) return null;
+
         var accountId = call.ContactId is { } cid
             ? await db.Contacts.Where(c => c.Id == cid).Select(c => c.AccountId).FirstOrDefaultAsync(ct)
             : null;

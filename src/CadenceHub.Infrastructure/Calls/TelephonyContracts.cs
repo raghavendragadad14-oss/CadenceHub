@@ -14,6 +14,9 @@ public class TelephonyOptions
 
     /// <summary>Country code added to numbers typed without one, digits only.</summary>
     public string DefaultCountryCode { get; set; } = "91";
+
+    /// <summary>Country codes reps may call, digits only (e.g. "91"). Empty allows any country.</summary>
+    public string[] AllowedCountryCodes { get; set; } = [];
 }
 
 public class TwilioOptions

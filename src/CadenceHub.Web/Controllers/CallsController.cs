@@ -73,7 +73,7 @@ public class CallsController(AppDbContext db, CallService calls, IClock clock) :
         {
             Setup = await calls.GetSetupAsync(me),
             Recent = recent.Select(c => new CallRow(
-                c.Id, c.LeadId ?? c.ContactId, c.LeadId != null, (c.LeadName ?? c.ContactName ?? "Deleted record").Trim(), c.ToNumber,
+                c.Id, c.LeadId ?? c.ContactId, c.LeadId != null, (c.LeadId == null && c.ContactId == null ? "Unknown number" : c.LeadName ?? c.ContactName ?? "Deleted record").Trim(), c.ToNumber,
                 User.ToLocal(c.StartedAtUtc), c.Status, c.DurationSeconds, c.Outcome, c.Logged, c.HasRecording, c.FromCadence)).ToList(),
             CallsToday = await db.PhoneCalls.CountAsync(c => c.UserId == me && c.StartedAtUtc >= todayUtc),
             ConnectedThisWeek = await week.CountAsync(c => c.Status == CallStatus.Completed),
@@ -110,6 +110,31 @@ public class CallsController(AppDbContext db, CallService calls, IClock clock) :
                 LeadId = leadId, ContactId = leadId is null ? contactId : null, ProspectName = prospect.FullName,
                 Numbers = CallBarModel.NumbersOf(prospect), Setup = await calls.GetSetupAsync(UserId),
             },
+        });
+    }
+
+    /// <summary>For the dialer pad: is the number valid, allowed, and whose is it?</summary>
+    [HttpGet]
+    public async Task<IActionResult> Lookup(string? number)
+    {
+        var e164 = calls.Normalize(number);
+        if (e164 is null) return Json(new { valid = false });
+
+        var matches = await calls.FindByNumberAsync(e164);
+        var blocked = matches.FirstOrDefault(m => m.DoNotCall);
+        return Json(new
+        {
+            valid = true,
+            e164,
+            allowed = calls.CountryAllowed(e164) && blocked is null,
+            reason = blocked is not null ? $"{blocked.FullName} is marked Do not call."
+                : !calls.CountryAllowed(e164) ? "Calls to this country aren't allowed." : null,
+            matches = matches.Take(3).Select(m => new
+            {
+                name = m.FullName,
+                kind = m is Lead ? "Lead" : "Contact",
+                url = m is Lead ? $"/Leads/Details/{m.Id}" : $"/Contacts/Details/{m.Id}",
+            }),
         });
     }
 
