@@ -1,0 +1,74 @@
+@using CadenceHub.Core.Security
+@using CadenceHub.Infrastructure.Identity
+@{
+    var active = ViewData["ActiveNav"] as string ?? "home";
+    var navItems = new (string Key, string Text, string Href)[]
+    {
+        ("home", "Home", "/"),
+        ("work-queue", "Work queue", "/work-queue"),
+        ("leads", "Leads", "/leads"),
+        ("contacts", "Contacts", "/contacts"),
+        ("accounts", "Accounts", "/accounts"),
+        ("cadences", "Cadences", "/cadences"),
+        ("templates", "Templates", "/templates"),
+        ("reports", "Reports", "/reports"),
+    };
+    var displayName = User.FindFirst(AppClaimsPrincipalFactory.FullNameClaim)?.Value ?? User.Identity?.Name ?? "";
+    var initials = User.FindFirst(AppClaimsPrincipalFactory.InitialsClaim)?.Value ?? "?";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] · CadenceHub</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <header class="ch-header">
+        <a class="ch-brand" href="/">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M13 3L4 14h7l-1 7 9-11h-7l1-7z" /></svg>
+            CadenceHub
+        </a>
+        <form class="ch-search" role="search" method="get" action="/">
+            <label for="global-search" class="visually-hidden">Search</label>
+            <input id="global-search" name="q" type="search" placeholder="Search leads, contacts, accounts, cadences" />
+        </form>
+        <div class="ch-header-spacer"></div>
+        <div class="dropdown">
+            <button class="ch-avatar" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Account menu">
+                @initials
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+                <li><span class="dropdown-item-text fw-semibold">@displayName</span></li>
+                <li><span class="dropdown-item-text small text-secondary">@User.Identity?.Name</span></li>
+                <li><hr class="dropdown-divider" /></li>
+                <li>
+                    <form asp-controller="Account" asp-action="Logout" method="post">
+                        <button type="submit" class="dropdown-item">Sign out</button>
+                    </form>
+                </li>
+            </ul>
+        </div>
+    </header>
+    <nav class="ch-nav" aria-label="Main">
+        @foreach (var item in navItems)
+        {
+            <a class="ch-nav-link @(item.Key == active ? "active" : "")" href="@item.Href" aria-current="@(item.Key == active ? "page" : null)">@item.Text</a>
+        }
+        @if (User.IsInRole(Roles.Admin))
+        {
+            <a class="ch-nav-link @("settings" == active ? "active" : "")" href="/settings">Settings</a>
+        }
+    </nav>
+    <main class="ch-main">
+        @RenderBody()
+    </main>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,70 @@
+using CadenceHub.Core.Abstractions;
+using CadenceHub.Core.Common;
+using CadenceHub.Infrastructure.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+
+namespace CadenceHub.Infrastructure.Data;
+
+public class AppDbContext(
+    DbContextOptions<AppDbContext> options,
+    IClock clock,
+    ICurrentUser currentUser)
+    : IdentityDbContext<AppUser, AppRole, Guid>(options)
+{
+    protected override void OnModelCreating(ModelBuilder builder)
+    {
+        base.OnModelCreating(builder);
+
+        builder.Entity<AppUser>(u =>
+        {
+            u.Property(x => x.FirstName).HasMaxLength(100);
+            u.Property(x => x.LastName).HasMaxLength(100);
+            u.Property(x => x.TimeZoneId).HasMaxLength(64);
+        });
+
+        // Entity configurations for business tables (Leads, Cadences, ...) are
+        // picked up automatically from this assembly as they are added.
+        builder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+    }
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        StampAuditFields();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        StampAuditFields();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    private void StampAuditFields()
+    {
+        var now = clock.UtcNow;
+        var userId = currentUser.UserId;
+
+        foreach (var entry in ChangeTracker.Entries<BaseEntity>())
+        {
+            if (entry.State == EntityState.Added)
+            {
+                entry.Entity.CreatedAtUtc = now;
+                entry.Entity.CreatedById ??= userId;
+            }
+            else if (entry.State == EntityState.Modified)
+            {
+                entry.Entity.UpdatedAtUtc = now;
+                entry.Entity.UpdatedById = userId;
+            }
+        }
+
+        foreach (var entry in ChangeTracker.Entries<AppUser>().Where(e => e.State == EntityState.Added))
+        {
+            if (entry.Entity.CreatedAtUtc == default)
+            {
+                entry.Entity.CreatedAtUtc = now;
+            }
+        }
+    }
+}

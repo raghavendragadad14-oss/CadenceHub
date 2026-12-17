@@ -1,0 +1,13 @@
+@model ErrorViewModel
+@{
+    ViewData["Title"] = "Something went wrong";
+}
+<div class="ch-card ch-empty">
+    <h1 class="h4">Something went wrong</h1>
+    <p class="text-secondary">The error has been logged. Try again, and if it keeps happening, send the reference below to your admin.</p>
+    @if (Model?.ShowRequestId == true)
+    {
+        <p class="small mb-3">Reference: <code>@Model.RequestId</code></p>
+    }
+    <a class="btn btn-primary" href="/">Go to home</a>
+</div>

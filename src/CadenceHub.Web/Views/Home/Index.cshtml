@@ -1,0 +1,24 @@
+@{
+    ViewData["Title"] = "Home";
+    ViewData["ActiveNav"] = "home";
+}
+<div class="ch-page-head">
+    <div>
+        <h1>Good @(DateTime.Now.Hour < 12 ? "morning" : DateTime.Now.Hour < 17 ? "afternoon" : "evening"), @ViewData["FirstName"]</h1>
+        <p class="text-secondary mb-0">@DateTime.Now.ToString("dddd, d MMMM")</p>
+    </div>
+    <a class="btn btn-primary" href="/work-queue">Open work queue</a>
+</div>
+
+<div class="ch-metrics">
+    <div class="ch-card"><div class="ch-label">Steps due today</div><div class="ch-metric">0</div></div>
+    <div class="ch-card"><div class="ch-label">Emails sent this week</div><div class="ch-metric">0</div></div>
+    <div class="ch-card"><div class="ch-label">Calls this week</div><div class="ch-metric">0</div></div>
+    <div class="ch-card"><div class="ch-label">Meetings booked</div><div class="ch-metric">0</div></div>
+</div>
+
+<div class="ch-card ch-empty mt-4">
+    <h2 class="h5">Start by adding prospects</h2>
+    <p class="text-secondary">Import leads from a CSV or Excel file, then add them to a cadence. These numbers fill in as your team works.</p>
+    <a class="btn btn-outline-primary" href="/leads">Go to leads</a>
+</div>

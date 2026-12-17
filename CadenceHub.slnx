@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CadenceHub.Core/CadenceHub.Core.csproj" />
+    <Project Path="src/CadenceHub.Infrastructure/CadenceHub.Infrastructure.csproj" />
+    <Project Path="src/CadenceHub.Web/CadenceHub.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CadenceHub.Tests/CadenceHub.Tests.csproj" />
+  </Folder>
+</Solution>

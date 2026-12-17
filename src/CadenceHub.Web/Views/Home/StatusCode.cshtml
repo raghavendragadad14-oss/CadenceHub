@@ -1,0 +1,17 @@
+@{
+    var code = ViewData["Code"] as int? ?? 0;
+    ViewData["Title"] = code == 404 ? "Page not found" : "Error";
+}
+<div class="ch-card ch-empty">
+    @if (code == 404)
+    {
+        <h1 class="h4">We couldn't find that page</h1>
+        <p class="text-secondary">Check the address, or go back to the home page.</p>
+    }
+    else
+    {
+        <h1 class="h4">Something went wrong (@code)</h1>
+        <p class="text-secondary">Try again in a moment.</p>
+    }
+    <a class="btn btn-primary" href="/">Go to home</a>
+</div>
