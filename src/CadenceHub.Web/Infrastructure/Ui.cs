@@ -6,6 +6,21 @@ namespace CadenceHub.Web.Infrastructure;
 /// <summary>Display text, chip colours and icons for statuses and types.</summary>
 public static class Ui
 {
+    public static string Label(this RuleField f) => f switch
+    {
+        RuleField.LeadSource => "Lead source",
+        RuleField.EmailDomain => "Email domain",
+        _ => f.ToString(),
+    };
+
+    public static string Label(this RuleOperator o) => o switch
+    {
+        RuleOperator.IsAnyOf => "is",
+        RuleOperator.Contains => "contains",
+        RuleOperator.IsBlank => "is blank",
+        _ => "is filled in",
+    };
+
     public static string Label(this StepType t) => t switch
     {
         StepType.Email => "Email",

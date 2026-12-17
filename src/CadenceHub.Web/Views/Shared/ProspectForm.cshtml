@@ -102,6 +102,14 @@
                     <option value="@o.Value" selected="@o.Selected">@o.Text</option>
                 }
             </select>
+            @if (ViewData["HasRules"] is true)
+            {
+                <div class="form-check mt-2">
+                    <input class="form-check-input" type="checkbox" id="UseAssignmentRules" name="UseAssignmentRules" value="true" checked="@f.UseAssignmentRules" />
+                    <label class="form-check-label" for="UseAssignmentRules">Assign using the assignment rules</label>
+                </div>
+                <div class="ch-sub">If no rule matches, the owner above keeps the lead.</div>
+            }
         </div>
         <div class="col-md-6">
             <div class="form-check">

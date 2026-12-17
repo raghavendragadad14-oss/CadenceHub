@@ -1,0 +1,83 @@
+@model List<AssignmentRuleRow>
+@{
+    ViewData["Title"] = "Assignment rules";
+    var test = TempData["TestInput"] is string json
+        ? System.Text.Json.JsonSerializer.Deserialize<AssignmentTestForm>(json) ?? new()
+        : new AssignmentTestForm();
+}
+<div class="ch-page-head">
+    <div><div class="ch-crumb"><a href="/settings">Settings</a> / Assignment rules</div><h1>Assignment rules</h1></div>
+    <a class="btn btn-primary" asp-action="Create">New rule</a>
+</div>
+<div class="ch-split">
+    <div class="ch-col-main">
+        <section class="ch-card ch-card-flush">
+            @if (Model.Count == 0)
+            {
+                <div class="ch-empty">
+                    <h2 class="h5">No rules yet</h2>
+                    <p class="text-secondary mb-0">Rules give new leads an owner automatically, for example "Lead source is Website → round robin between Asha and Vikram".</p>
+                </div>
+            }
+            else
+            {
+                <ol class="ch-rules">
+                    @foreach (var r in Model)
+                    {
+                        <li class="ch-rule @(r.IsActive ? "" : "is-off")">
+                            <div class="ch-rule-num" aria-hidden="true">@r.Position</div>
+                            <div class="ch-rule-main">
+                                <div class="ch-tl-title">
+                                    <a asp-action="Edit" asp-route-id="@r.Id">@r.Name</a>
+                                    @if (!r.IsActive) { <span class="ch-chip ms-1">Off</span> }
+                                </div>
+                                <div class="ch-rule-when"><span class="ch-label">When</span> @string.Join(" and ", r.Conditions)</div>
+                                <div class="ch-rule-when"><span class="ch-label">Assign to</span> @r.AssignTo</div>
+                                @if (r.CadenceName is not null)
+                                {
+                                    <div class="ch-rule-when"><span class="ch-label">Then add to</span> @r.CadenceName</div>
+                                }
+                                <div class="ch-sub mt-1">
+                                    @(r.MatchCount == 0 ? "No leads assigned yet" : $"{r.MatchCount:N0} lead{(r.MatchCount == 1 ? "" : "s")} assigned")@(r.LastMatched is { } t ? $" · last {t:d MMM, HH:mm}" : "")
+                                </div>
+                            </div>
+                            <div class="ch-step-actions">
+                                <form asp-action="Move" asp-route-id="@r.Id" method="post"><input type="hidden" name="direction" value="-1" /><button type="submit" class="btn btn-sm btn-outline-primary" disabled="@(r.Position == 1)" aria-label="Move @r.Name up">↑</button></form>
+                                <form asp-action="Move" asp-route-id="@r.Id" method="post"><input type="hidden" name="direction" value="1" /><button type="submit" class="btn btn-sm btn-outline-primary" disabled="@(r.Position == Model.Count)" aria-label="Move @r.Name down">↓</button></form>
+                                <form asp-action="Toggle" asp-route-id="@r.Id" method="post"><button type="submit" class="btn btn-sm btn-outline-primary">@(r.IsActive ? "Turn off" : "Turn on")</button></form>
+                                <form asp-action="Delete" asp-route-id="@r.Id" method="post" onsubmit="return confirm('Delete the rule @r.Name.Replace("'", "")?')"><button type="submit" class="btn btn-sm btn-outline-primary">Delete</button></form>
+                            </div>
+                        </li>
+                    }
+                </ol>
+            }
+        </section>
+    </div>
+    <aside class="ch-col-side">
+        <section class="ch-card ch-info">
+            <div class="fw-semibold mb-1">How rules work</div>
+            <ul class="mb-0 ps-3">
+                <li>Rules run on new leads: when someone ticks "Assign using the assignment rules" on a new lead, or on an import.</li>
+                <li>Rules are checked top to bottom. The first one whose conditions all match wins.</li>
+                <li>A rule with no conditions matches everyone. Put it last as a catch-all.</li>
+                <li>Round robin takes turns and skips people who are no longer active.</li>
+                <li>"Is" accepts a list: <em>India, Singapore</em>.</li>
+            </ul>
+        </section>
+        <section class="ch-card">
+            <h2>Try a lead</h2>
+            <form asp-action="Test" method="post" class="d-grid gap-2">
+                <div><label class="form-label" for="t-source">Lead source</label><input class="form-control form-control-sm" id="t-source" name="LeadSource" value="@test.LeadSource" /></div>
+                <div><label class="form-label" for="t-country">Country</label><input class="form-control form-control-sm" id="t-country" name="Country" value="@test.Country" /></div>
+                <div><label class="form-label" for="t-city">City</label><input class="form-control form-control-sm" id="t-city" name="City" value="@test.City" /></div>
+                <div><label class="form-label" for="t-title">Title</label><input class="form-control form-control-sm" id="t-title" name="Title" value="@test.Title" /></div>
+                <div><label class="form-label" for="t-email">Email</label><input class="form-control form-control-sm" id="t-email" name="Email" value="@test.Email" /></div>
+                <button type="submit" class="btn btn-outline-primary btn-sm">Which rule wins?</button>
+            </form>
+            @if (TempData["TestResult"] is string result)
+            {
+                <div class="ch-test-result mt-2" role="status">@result</div>
+            }
+        </section>
+    </aside>
+</div>

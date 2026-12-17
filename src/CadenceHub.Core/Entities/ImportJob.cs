@@ -21,6 +21,10 @@ public class ImportJob : BaseEntity
     public string? LeadSource { get; set; }
     public Guid? CadenceId { get; set; }
 
+    /// <summary>Leads only: let assignment rules pick owners (and cadences) for new leads.</summary>
+    public bool UseAssignmentRules { get; set; }
+    public int AssignedByRulesCount { get; set; }
+
     public int TotalRows { get; set; }
     public int CreatedCount { get; set; }
     public int UpdatedCount { get; set; }

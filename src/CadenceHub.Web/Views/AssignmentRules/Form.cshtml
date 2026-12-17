@@ -1,0 +1,114 @@
+@model AssignmentRuleFormViewModel
+@{
+    var f = Model.Form;
+    var isNew = f.Id is null;
+    ViewData["Title"] = isNew ? "New assignment rule" : f.Name;
+}
+<div class="ch-page-head">
+    <div><div class="ch-crumb"><a href="/settings">Settings</a> / <a asp-action="Index">Assignment rules</a></div><h1>@(isNew ? "New assignment rule" : f.Name)</h1></div>
+</div>
+<form asp-action="@(isNew ? "Create" : "Edit")" asp-route-id="@f.Id" method="post" class="ch-form-narrow">
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div asp-validation-summary="All" class="alert alert-danger" role="alert"></div>
+    }
+    <section class="ch-card">
+        <div class="row g-3">
+            <div class="col-md-8">
+                <label class="form-label" for="Name">Rule name</label>
+                <input class="form-control" id="Name" name="Name" value="@f.Name" maxlength="150" placeholder="Website leads, India" required />
+            </div>
+            <div class="col-md-4 d-flex align-items-end">
+                <div class="form-check mb-2">
+                    <input class="form-check-input" type="checkbox" id="IsActive" name="IsActive" value="true" checked="@f.IsActive" />
+                    <label class="form-check-label" for="IsActive">Rule is on</label>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="ch-card">
+        <h2>When a new lead matches all of these</h2>
+        <p class="ch-sub">Leave every row empty to match all new leads.</p>
+        @for (var i = 0; i < f.Conditions.Count; i++)
+        {
+            var c = f.Conditions[i];
+            <div class="row g-2 mb-2 align-items-center ch-cond">
+                <div class="col-sm-4">
+                    <label class="visually-hidden" for="c@(i)f">Condition @(i + 1) field</label>
+                    <select class="form-select form-select-sm" id="c@(i)f" name="Conditions[@i].Field">
+                        <option value="">Pick a field</option>
+                        @foreach (var field in Enum.GetValues<RuleField>())
+                        {
+                            <option value="@field" selected="@(c.Field == field)">@field.Label()</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-sm-3">
+                    <label class="visually-hidden" for="c@(i)o">Condition @(i + 1) test</label>
+                    <select class="form-select form-select-sm" id="c@(i)o" name="Conditions[@i].Operator">
+                        @foreach (var op in Enum.GetValues<RuleOperator>())
+                        {
+                            <option value="@op" selected="@(c.Operator == op)">@op.Label()</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-sm-5">
+                    <label class="visually-hidden" for="c@(i)v">Condition @(i + 1) value</label>
+                    <input class="form-control form-control-sm" id="c@(i)v" name="Conditions[@i].Value" value="@c.Value" maxlength="500" placeholder="e.g. India, Singapore" />
+                </div>
+            </div>
+        }
+    </section>
+
+    <section class="ch-card">
+        <h2>Assign to</h2>
+        <div class="form-check">
+            <input class="form-check-input" type="radio" name="Mode" id="m-user" value="SpecificUser" checked="@(f.Mode == AssignMode.SpecificUser)" />
+            <label class="form-check-label" for="m-user">One person</label>
+        </div>
+        <div class="ms-4 mb-3">
+            <label class="visually-hidden" for="AssignToUserId">Person</label>
+            <select class="form-select form-select-sm" id="AssignToUserId" name="AssignToUserId" style="max-width:320px">
+                <option value="">Pick a person</option>
+                @foreach (var u in Model.Users)
+                {
+                    <option value="@u.Value" selected="@(u.Value == f.AssignToUserId?.ToString())">@u.Text</option>
+                }
+            </select>
+        </div>
+        <div class="form-check">
+            <input class="form-check-input" type="radio" name="Mode" id="m-rr" value="RoundRobin" checked="@(f.Mode == AssignMode.RoundRobin)" />
+            <label class="form-check-label" for="m-rr">Take turns (round robin)</label>
+        </div>
+        <fieldset class="ms-4">
+            <legend class="visually-hidden">People who take turns</legend>
+            @foreach (var u in Model.Users)
+            {
+                var id = Guid.Parse(u.Value);
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="RoundRobinUserIds" id="rr-@u.Value" value="@u.Value" checked="@f.RoundRobinUserIds.Contains(id)" />
+                    <label class="form-check-label" for="rr-@u.Value">@u.Text</label>
+                </div>
+            }
+        </fieldset>
+    </section>
+
+    <section class="ch-card">
+        <h2>Then (optional)</h2>
+        <label class="form-label" for="CadenceId">Add the lead to a cadence</label>
+        <select class="form-select" id="CadenceId" name="CadenceId" style="max-width:420px">
+            <option value="">No cadence</option>
+            @foreach (var c in Model.Cadences)
+            {
+                <option value="@c.Value" selected="@(c.Value == f.CadenceId?.ToString())">@c.Text</option>
+            }
+        </select>
+        <div class="ch-sub mt-1">The new owner works its steps.</div>
+    </section>
+
+    <div class="ch-actions">
+        <button type="submit" class="btn btn-primary">@(isNew ? "Create rule" : "Save rule")</button>
+        <a class="btn btn-outline-primary" asp-action="Index">Cancel</a>
+    </div>
+</form>

@@ -89,6 +89,16 @@
                 </select>
                 <div class="ch-sub mt-1">The owner above works the cadence steps.</div>
             </div>
+            @if (Model.HasAssignmentRules)
+            {
+                <div class="col-12">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="rules" name="UseAssignmentRules" value="true" checked="@job.UseAssignmentRules" />
+                        <label class="form-check-label" for="rules">Assign new leads using the assignment rules</label>
+                    </div>
+                    <div class="ch-sub">Leads only. New leads that match a rule get that rule's owner, and its cadence if it has one. Leads no rule matches keep the owner above.</div>
+                </div>
+            }
         </div>
     </section>
 

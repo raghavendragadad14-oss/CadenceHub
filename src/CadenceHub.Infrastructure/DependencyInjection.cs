@@ -47,6 +47,7 @@ public static class DependencyInjection
         services.AddSingleton<IClock, SystemClock>();
 
         services.AddScoped<CadenceEngine>();
+        services.AddScoped<AssignmentService>();
         services.AddScoped<WaitStepJob>();
         services.AddScoped<ImportService>();
         services.AddScoped<ImportJobRunner>();

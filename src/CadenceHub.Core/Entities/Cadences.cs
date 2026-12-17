@@ -44,6 +44,37 @@ public class CadenceStep : BaseEntity
 
     /// <summary>Email steps only: send automatically when due, from the rep's connected mailbox.</summary>
     public bool AutoSend { get; set; }
+
+    /// <summary>Where to go after this step for particular outcomes. Others go to the next step.</summary>
+    public List<StepBranch> Branches { get; set; } = [];
+
+    /// <summary>The outcomes a step of this type can branch on.</summary>
+    public static IReadOnlyList<StepOutcome> BranchOutcomes(StepType type) => type switch
+    {
+        StepType.Call => [StepOutcome.Connected, StepOutcome.LeftVoicemail, StepOutcome.NoAnswer, StepOutcome.WrongNumber],
+        StepType.LinkedIn => [StepOutcome.Done, StepOutcome.AlreadyConnected, StepOutcome.NotOnLinkedIn],
+        _ => [],
+    };
+}
+
+public enum BranchAction
+{
+    /// <summary>Jump forward to a later step.</summary>
+    GoToStep = 0,
+
+    /// <summary>Finish the cadence for this prospect.</summary>
+    EndCadence = 1,
+}
+
+/// <summary>"If the call was Connected, end the cadence" / "If No answer, go to step 5".</summary>
+public class StepBranch : BaseEntity
+{
+    public Guid CadenceStepId { get; set; }
+    public StepOutcome Outcome { get; set; }
+    public BranchAction Action { get; set; }
+
+    /// <summary>For GoToStep: a later step in the same cadence.</summary>
+    public Guid? TargetStepId { get; set; }
 }
 
 /// <summary>One prospect (lead or contact) going through one cadence.</summary>

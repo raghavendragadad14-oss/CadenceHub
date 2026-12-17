@@ -237,3 +237,26 @@ body { min-height: 100vh; }
 .ch-key:hover { background: #E6F1FB; }
 .ch-key:active { background: #cfe3f7; }
 .ch-dialpad .ch-callbar { border: 0; padding: 0; }
+
+/* Cadence branching (phase 4) */
+.ch-branches { list-style: none; padding: 6px 0 0; margin: 6px 0 0; border-top: 1px dashed #d8e2ee; font-size: 13px; }
+.ch-branches li { padding: 2px 0; }
+.ch-branch-if { color: #6b7785; }
+.ch-branch-edit { border-top: 1px solid #e5ebf2; padding-top: 12px; }
+.ch-branch-label { min-width: 150px; font-size: 13px; }
+
+/* Assignment rules (phase 4) */
+.ch-rules { list-style: none; margin: 0; padding: 0; }
+.ch-rule { display: flex; gap: 14px; align-items: flex-start; padding: 14px 16px; border-bottom: 1px solid #e5ebf2; }
+.ch-rule:last-child { border-bottom: 0; }
+.ch-rule.is-off .ch-rule-main { opacity: .6; }
+.ch-rule-num { width: 28px; height: 28px; border-radius: 50%; background: #E6F1FB; color: #0C447C; font-weight: 600; display: flex; align-items: center; justify-content: center; flex: none; }
+.ch-rule-main { flex: 1; min-width: 0; }
+.ch-rule-when { font-size: 13px; margin-top: 2px; }
+.ch-rule-when .ch-label { display: inline-block; min-width: 76px; }
+.ch-test-result { background: #E6F1FB; border-radius: 6px; padding: 8px 10px; font-size: 13px; color: #0C447C; }
+.ch-form-narrow { max-width: 860px; }
+.ch-rule .ch-step-actions { display: flex; flex-wrap: nowrap; gap: 4px; align-items: flex-start; }
+.ch-rule .ch-step-actions .btn { min-height: 32px; padding: 0 10px; font-size: 13px; }
+.ch-rule .ch-step-actions form { margin: 0; }
+@media (max-width: 640px) { .ch-rule { flex-wrap: wrap; } .ch-rule .ch-step-actions { width: 100%; padding-left: 42px; } }

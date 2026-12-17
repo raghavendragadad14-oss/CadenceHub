@@ -70,6 +70,7 @@ public class ImportsController(
             Mapping = saved.Count > 0 ? saved : ImportFields.SuggestMapping(table.Headers),
             Owners = await users.OptionsAsync(job.OwnerId),
             Cadences = await panels.ActiveCadenceOptionsAsync(),
+            HasAssignmentRules = await db.AssignmentRules.AnyAsync(r => r.IsActive),
         });
     }
 
@@ -87,7 +88,7 @@ public class ImportsController(
         }
 
         var ok = await TryRunAsync(() => imports.SaveSettingsAsync(job, new ImportSettings(
-            form.Target, mapping, form.DuplicateHandling, form.OwnerId, form.LeadSource, form.CadenceId)));
+            form.Target, mapping, form.DuplicateHandling, form.OwnerId, form.LeadSource, form.CadenceId, form.UseAssignmentRules)));
 
         if (!ok)
         {

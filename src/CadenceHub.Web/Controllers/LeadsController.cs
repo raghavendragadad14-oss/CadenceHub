@@ -1,5 +1,7 @@
 using CadenceHub.Core.Abstractions;
+using CadenceHub.Core.Common;
 using CadenceHub.Core.Entities;
+using CadenceHub.Infrastructure.Cadences;
 using CadenceHub.Infrastructure.Data;
 using CadenceHub.Web.Infrastructure;
 using CadenceHub.Web.Models;
@@ -9,7 +11,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CadenceHub.Web.Controllers;
 
-public class LeadsController(AppDbContext db, UserDirectory users, RecordPanels panels, IClock clock) : AppController
+public class LeadsController(
+    AppDbContext db, UserDirectory users, RecordPanels panels, IClock clock,
+    AssignmentService assignment, CadenceEngine engine) : AppController
 {
     private const int PageSize = 50;
 
@@ -118,9 +122,33 @@ public class LeadsController(AppDbContext db, UserDirectory users, RecordPanels 
 
         var lead = new Lead();
         form.CopyTo(lead);
+        var match = form.UseAssignmentRules ? await assignment.AssignAsync(lead) : null;
         db.Leads.Add(lead);
         await db.SaveChangesAsync();
-        Success($"Lead {lead.FullName} created.");
+
+        var message = $"Lead {lead.FullName} created.";
+        if (match is not null)
+        {
+            message += $" Assigned to {await users.NameAsync(match.OwnerId)} by the rule \"{match.RuleName}\".";
+            if (match.CadenceId is { } cadenceId)
+            {
+                try
+                {
+                    var result = await engine.EnrollAsync(cadenceId, [new ProspectRef(lead.Id, null)], match.OwnerId);
+                    if (result.Enrolled > 0) message += " Added to the rule's cadence.";
+                }
+                catch (BusinessRuleException ex)
+                {
+                    message += $" Not added to the rule's cadence: {ex.Message}";
+                }
+            }
+        }
+        else if (form.UseAssignmentRules)
+        {
+            message += " No assignment rule matched, so you kept the owner you picked.";
+        }
+
+        Success(message);
         return RedirectToAction(nameof(Details), new { id = lead.Id });
     }
 
@@ -185,6 +213,7 @@ public class LeadsController(AppDbContext db, UserDirectory users, RecordPanels 
         ViewData["IsLead"] = true;
         ViewData["Owners"] = await users.OptionsAsync(form.OwnerId);
         ViewData["Accounts"] = new List<SelectListItem>();
+        ViewData["HasRules"] = form.Id is null && await assignment.HasActiveRulesAsync();
         return View("~/Views/Shared/ProspectForm.cshtml", form);
     }
 

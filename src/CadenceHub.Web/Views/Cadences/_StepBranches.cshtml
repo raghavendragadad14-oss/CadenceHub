@@ -1,0 +1,28 @@
+@model (StepView Step, List<StepView> Later)
+@{
+    var s = Model.Step;
+}
+<fieldset class="ch-branch-edit mt-3" data-branch-type="@s.Type">
+    <legend class="ch-label mb-1">Branching: after this step</legend>
+    <p class="ch-sub mb-2">Choose where each result goes. Anything left on "Next step" carries on in order.</p>
+    <div class="row g-2">
+        @foreach (var outcome in CadenceStep.BranchOutcomes(s.Type))
+        {
+            var id = $"br-{s.Id:N}-{outcome}";
+            var has = s.BranchTargets.TryGetValue(outcome, out var target);
+            var current = !has ? "next" : target is { } t ? t.ToString() : "end";
+            <div class="col-md-6 d-flex align-items-center gap-2">
+                <label class="ch-branch-label" for="@id">If @CadenceHub.Infrastructure.Cadences.CadenceEngine.Describe(outcome).ToLowerInvariant()</label>
+                <select class="form-select form-select-sm" id="@id" name="Branches[@outcome]">
+                    <option value="next" selected="@(current == "next")">Next step</option>
+                    @foreach (var l in Model.Later)
+                    {
+                        <option value="@l.Id" selected="@(current == l.Id.ToString())">Go to step @l.Order: @l.Name</option>
+                    }
+                    <option value="end" selected="@(current == "end")">End the cadence</option>
+                </select>
+            </div>
+        }
+    </div>
+    <p class="ch-sub mt-2 mb-0">Branches apply to the step's saved type. If you change the type, save first, then set branches.</p>
+</fieldset>

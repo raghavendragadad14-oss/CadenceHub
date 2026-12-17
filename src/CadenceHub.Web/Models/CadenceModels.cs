@@ -36,12 +36,21 @@ public class StepForm
     public string? Instructions { get; set; }
 
     public bool AutoSend { get; set; }
+
+    /// <summary>Outcome name → "next", "end" or the id of a later step.</summary>
+    public Dictionary<string, string>? Branches { get; set; }
 }
+
+public record BranchView(StepOutcome Outcome, BranchAction Action, int? TargetOrder, string? TargetName);
 
 public record StepView(
     Guid Id, int Order, StepType Type, string Name, int DelayDays, StepPriority Priority,
     Guid? TemplateId, string? TemplateName, LinkedInAction? LinkedInAction, string? Instructions,
-    int OpenTasks, bool AutoSend = false);
+    int OpenTasks, bool AutoSend = false)
+{
+    public IReadOnlyList<BranchView> Branches { get; init; } = [];
+    public Dictionary<StepOutcome, Guid?> BranchTargets { get; init; } = [];
+}
 
 public record MemberRow(
     Guid EnrollmentId, Guid ProspectId, bool IsLead, string Name, string? Company,

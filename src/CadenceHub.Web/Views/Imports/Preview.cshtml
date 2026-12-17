@@ -59,6 +59,10 @@
                     <div>Lead source when empty: <strong>@job.LeadSource</strong></div>
                 }
                 <div>Add to cadence: <strong>@(Model.CadenceName ?? "No")</strong></div>
+                @if (job.UseAssignmentRules)
+                {
+                    <div>New leads: <strong>assigned by rules</strong></div>
+                }
             </div>
             <div class="ch-label mt-3 mb-1">Columns imported</div>
             <ul class="mb-0 ps-3" style="font-size:14px">

@@ -225,3 +225,41 @@ public class PhoneCallConfiguration : IEntityTypeConfiguration<PhoneCall>
         b.HasOne<AppUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
     }
 }
+
+public class StepBranchConfiguration : IEntityTypeConfiguration<StepBranch>
+{
+    public void Configure(EntityTypeBuilder<StepBranch> b)
+    {
+        b.Property(x => x.Outcome).HasConversion<string>().HasMaxLength(30);
+        b.Property(x => x.Action).HasConversion<string>().HasMaxLength(20);
+        b.HasOne<CadenceStep>().WithMany(s => s.Branches).HasForeignKey(x => x.CadenceStepId).OnDelete(DeleteBehavior.Cascade);
+        b.HasIndex(x => new { x.CadenceStepId, x.Outcome }).IsUnique();
+
+        // No foreign key on the target: SQL Server can't cascade two paths into the same table.
+        // The app removes branches that point at a deleted or earlier step.
+        b.HasIndex(x => x.TargetStepId);
+    }
+}
+
+public class AssignmentRuleConfiguration : IEntityTypeConfiguration<AssignmentRule>
+{
+    public void Configure(EntityTypeBuilder<AssignmentRule> b)
+    {
+        b.Property(x => x.Name).HasMaxLength(150).IsRequired();
+        b.Property(x => x.Mode).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.RoundRobinUserIds).HasMaxLength(2000);
+        b.Ignore(x => x.RoundRobinUsers);
+        b.HasMany(x => x.Conditions).WithOne().HasForeignKey(x => x.RuleId).OnDelete(DeleteBehavior.Cascade);
+        b.HasIndex(x => new { x.IsActive, x.SortOrder });
+    }
+}
+
+public class AssignmentConditionConfiguration : IEntityTypeConfiguration<AssignmentCondition>
+{
+    public void Configure(EntityTypeBuilder<AssignmentCondition> b)
+    {
+        b.Property(x => x.Field).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.Operator).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.Value).HasMaxLength(500);
+    }
+}

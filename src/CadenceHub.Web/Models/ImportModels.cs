@@ -12,6 +12,7 @@ public class ImportMapViewModel
     public Dictionary<string, string> Mapping { get; init; } = [];
     public List<SelectListItem> Owners { get; init; } = [];
     public List<SelectListItem> Cadences { get; init; } = [];
+    public bool HasAssignmentRules { get; init; }
 }
 
 public class ImportMapForm
@@ -25,6 +26,7 @@ public class ImportMapForm
     public Guid OwnerId { get; set; }
     public string? LeadSource { get; set; }
     public Guid? CadenceId { get; set; }
+    public bool UseAssignmentRules { get; set; }
 }
 
 public class ImportPreviewViewModel

@@ -107,7 +107,7 @@ public class CadenceEngine(AppDbContext db, IClock clock, ILogger<CadenceEngine>
             body: content?.Body is { Length: > 0 } b ? AppendNotes(b, notes) : notes,
             outcome: outcome, taskId: task.Id, phoneCallId: phoneCallId);
 
-        await AdvanceAsync(task.Enrollment, task.StepOrder, now, ct);
+        await AdvanceAsync(task.Enrollment, task.StepOrder, now, ct, step, outcome);
         await db.SaveChangesAsync(ct);
     }
 
@@ -233,8 +233,38 @@ public class CadenceEngine(AppDbContext db, IClock clock, ILogger<CadenceEngine>
         return dueWaitIds.Count;
     }
 
-    private async Task AdvanceAsync(CadenceEnrollment enrollment, int finishedOrder, DateTime now, CancellationToken ct)
+    /// <summary>
+    /// Opens the next step. A branch on the finished step's outcome can jump to a later step
+    /// or end the cadence; otherwise the next step in order follows.
+    /// </summary>
+    private async Task AdvanceAsync(
+        CadenceEnrollment enrollment, int finishedOrder, DateTime now, CancellationToken ct,
+        CadenceStep? finished = null, StepOutcome outcome = StepOutcome.None)
     {
+        if (finished is not null && outcome != StepOutcome.None)
+        {
+            var branch = await db.StepBranches.AsNoTracking()
+                .FirstOrDefaultAsync(b => b.CadenceStepId == finished.Id && b.Outcome == outcome, ct);
+            if (branch?.Action == BranchAction.EndCadence)
+            {
+                await FinishAsync(enrollment, now, $"Branch: {Describe(outcome)}", $" ({Describe(outcome)})", ct);
+                return;
+            }
+
+            if (branch is { Action: BranchAction.GoToStep, TargetStepId: { } targetId })
+            {
+                var target = await db.CadenceSteps.FirstOrDefaultAsync(
+                    s => s.Id == targetId && s.CadenceId == enrollment.CadenceId && s.Order > finishedOrder, ct);
+                if (target is not null)
+                {
+                    AddTimeline(enrollment, enrollment.Prospect!, ActivityType.Cadence,
+                        $"Went to step {target.Order}: {target.Name} ({Describe(outcome)})", enrollment.AssignedToId);
+                    OpenTask(enrollment, target, now);
+                    return;
+                }
+            }
+        }
+
         var next = await db.CadenceSteps
             .Where(s => s.CadenceId == enrollment.CadenceId && s.Order > finishedOrder)
             .OrderBy(s => s.Order)
@@ -242,17 +272,22 @@ public class CadenceEngine(AppDbContext db, IClock clock, ILogger<CadenceEngine>
 
         if (next is null)
         {
-            enrollment.Status = EnrollmentStatus.Completed;
-            enrollment.EndedAtUtc = now;
-            enrollment.EndReason = "Finished all steps";
-            var cadenceName = enrollment.Cadence?.Name
-                ?? await db.Cadences.Where(c => c.Id == enrollment.CadenceId).Select(c => c.Name).FirstAsync(ct);
-            AddTimeline(enrollment, enrollment.Prospect!, ActivityType.Cadence,
-                $"Completed cadence \"{cadenceName}\"", enrollment.AssignedToId);
+            await FinishAsync(enrollment, now, "Finished all steps", "", ct);
             return;
         }
 
         OpenTask(enrollment, next, now);
+    }
+
+    private async Task FinishAsync(CadenceEnrollment enrollment, DateTime now, string reason, string suffix, CancellationToken ct)
+    {
+        enrollment.Status = EnrollmentStatus.Completed;
+        enrollment.EndedAtUtc = now;
+        enrollment.EndReason = reason;
+        var cadenceName = enrollment.Cadence?.Name
+            ?? await db.Cadences.Where(c => c.Id == enrollment.CadenceId).Select(c => c.Name).FirstAsync(ct);
+        AddTimeline(enrollment, enrollment.Prospect!, ActivityType.Cadence,
+            $"Completed cadence \"{cadenceName}\"{suffix}", enrollment.AssignedToId);
     }
 
     private void OpenTask(CadenceEnrollment enrollment, CadenceStep step, DateTime now)

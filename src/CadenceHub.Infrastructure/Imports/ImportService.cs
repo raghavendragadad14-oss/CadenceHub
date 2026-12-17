@@ -27,12 +27,14 @@ public record ImportSettings(
     DuplicateHandling DuplicateHandling,
     Guid OwnerId,
     string? LeadSource,
-    Guid? CadenceId);
+    Guid? CadenceId,
+    bool UseAssignmentRules = false);
 
 /// <summary>Uploads, checks and runs prospect imports from CSV or Excel files.</summary>
 public class ImportService(
     AppDbContext db,
     CadenceEngine engine,
+    AssignmentService assignment,
     IClock clock,
     IOptions<ImportOptions> options,
     ILogger<ImportService> logger)
@@ -134,6 +136,7 @@ public class ImportService(
         job.OwnerId = settings.OwnerId;
         job.LeadSource = string.IsNullOrWhiteSpace(settings.LeadSource) ? null : settings.LeadSource.Trim();
         job.CadenceId = settings.CadenceId;
+        job.UseAssignmentRules = settings.Target == ImportTarget.Lead && settings.UseAssignmentRules;
         await db.SaveChangesAsync(ct);
     }
 
@@ -199,7 +202,9 @@ public class ImportService(
         job.TotalRows = analysis.Total;
 
         var accountCache = new Dictionary<string, Account>(StringComparer.OrdinalIgnoreCase);
-        var touched = new List<ProspectRef>();
+
+        // Prospects to enroll, keyed by (cadence, rep). Rule-assigned leads go to their rule's cadence when it has one.
+        var enroll = new Dictionary<(Guid Cadence, Guid Rep), List<ProspectRef>>();
         var failed = new List<ImportRowResult>();
         var pending = 0;
 
@@ -229,7 +234,7 @@ public class ImportService(
                 }
 
                 await ApplyAsync(existing, row, job, accountCache, isNew: false, ct);
-                touched.Add(ToRef(existing));
+                AddTo(enroll, job.CadenceId, job.OwnerId, ToRef(existing));
                 job.UpdatedCount++;
             }
             else
@@ -237,9 +242,11 @@ public class ImportService(
                 ProspectBase created = job.Target == ImportTarget.Lead ? new Lead() : new Contact();
                 created.OwnerId = job.OwnerId;
                 await ApplyAsync(created, row, job, accountCache, isNew: true, ct);
+                var match = job.UseAssignmentRules && created is Lead newLead ? await assignment.AssignAsync(newLead, ct) : null;
+                if (match is not null) job.AssignedByRulesCount++;
+                AddTo(enroll, match?.CadenceId ?? job.CadenceId, created.OwnerId, ToRef(created));
                 if (created is Lead lead) db.Leads.Add(lead);
                 else db.Contacts.Add((Contact)created);
-                touched.Add(ToRef(created));
                 job.CreatedCount++;
             }
 
@@ -259,11 +266,27 @@ public class ImportService(
             await WriteErrorFileAsync(FilePath(job.ErrorFileName), table.Headers, failed, ct);
         }
 
-        if (job.CadenceId is { } cadenceId && touched.Count > 0)
+        foreach (var ((cadenceId, rep), refs) in enroll)
         {
-            var result = await engine.EnrollAsync(cadenceId, touched, job.OwnerId, ct);
-            job.EnrolledCount = result.Enrolled;
+            try
+            {
+                var result = await engine.EnrollAsync(cadenceId, refs, rep, ct);
+                job.EnrolledCount += result.Enrolled;
+            }
+            catch (BusinessRuleException ex)
+            {
+                // e.g. a rule's cadence was paused since the rule was set up: the leads stay imported.
+                logger.LogWarning("Import {JobId}: couldn't add {Count} prospects to cadence {CadenceId}: {Reason}",
+                    job.Id, refs.Count, cadenceId, ex.Message);
+            }
         }
+    }
+
+    private static void AddTo(Dictionary<(Guid, Guid), List<ProspectRef>> enroll, Guid? cadenceId, Guid rep, ProspectRef p)
+    {
+        if (cadenceId is not { } id) return;
+        if (!enroll.TryGetValue((id, rep), out var list)) enroll[(id, rep)] = list = [];
+        list.Add(p);
     }
 
     private async Task ApplyAsync(

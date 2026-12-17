@@ -161,6 +161,108 @@ namespace CadenceHub.Infrastructure.Data.Migrations
                     b.ToTable("Activities");
                 });
 
+            modelBuilder.Entity("CadenceHub.Core.Entities.AssignmentCondition", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("CreatedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Field")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Operator")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<Guid>("RuleId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("UpdatedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Value")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RuleId");
+
+                    b.ToTable("AssignmentConditions");
+                });
+
+            modelBuilder.Entity("CadenceHub.Core.Entities.AssignmentRule", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("AssignToUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("CadenceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("CreatedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("LastMatchedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("MatchCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Mode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<int>("RoundRobinNext")
+                        .HasColumnType("int");
+
+                    b.Property<string>("RoundRobinUserIds")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("UpdatedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IsActive", "SortOrder");
+
+                    b.ToTable("AssignmentRules");
+                });
+
             modelBuilder.Entity("CadenceHub.Core.Entities.Cadence", b =>
                 {
                     b.Property<Guid>("Id")
@@ -533,6 +635,9 @@ namespace CadenceHub.Infrastructure.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<int>("AssignedByRulesCount")
+                        .HasColumnType("int");
+
                     b.Property<Guid?>("CadenceId")
                         .HasColumnType("uniqueidentifier");
 
@@ -614,6 +719,9 @@ namespace CadenceHub.Infrastructure.Data.Migrations
 
                     b.Property<int>("UpdatedCount")
                         .HasColumnType("int");
+
+                    b.Property<bool>("UseAssignmentRules")
+                        .HasColumnType("bit");
 
                     b.HasKey("Id");
 
@@ -882,6 +990,50 @@ namespace CadenceHub.Infrastructure.Data.Migrations
                     b.HasIndex("UserId", "StartedAtUtc");
 
                     b.ToTable("PhoneCalls");
+                });
+
+            modelBuilder.Entity("CadenceHub.Core.Entities.StepBranch", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<Guid>("CadenceStepId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("CreatedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<Guid?>("TargetStepId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("UpdatedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TargetStepId");
+
+                    b.HasIndex("CadenceStepId", "Outcome")
+                        .IsUnique();
+
+                    b.ToTable("StepBranches");
                 });
 
             modelBuilder.Entity("CadenceHub.Core.Entities.StepTask", b =>
@@ -1262,6 +1414,15 @@ namespace CadenceHub.Infrastructure.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("CadenceHub.Core.Entities.AssignmentCondition", b =>
+                {
+                    b.HasOne("CadenceHub.Core.Entities.AssignmentRule", null)
+                        .WithMany("Conditions")
+                        .HasForeignKey("RuleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("CadenceHub.Core.Entities.Cadence", b =>
                 {
                     b.HasOne("CadenceHub.Infrastructure.Identity.AppUser", null)
@@ -1387,6 +1548,15 @@ namespace CadenceHub.Infrastructure.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("CadenceHub.Core.Entities.StepBranch", b =>
+                {
+                    b.HasOne("CadenceHub.Core.Entities.CadenceStep", null)
+                        .WithMany("Branches")
+                        .HasForeignKey("CadenceStepId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("CadenceHub.Core.Entities.StepTask", b =>
                 {
                     b.HasOne("CadenceHub.Infrastructure.Identity.AppUser", null)
@@ -1477,6 +1647,11 @@ namespace CadenceHub.Infrastructure.Data.Migrations
                     b.Navigation("Contacts");
                 });
 
+            modelBuilder.Entity("CadenceHub.Core.Entities.AssignmentRule", b =>
+                {
+                    b.Navigation("Conditions");
+                });
+
             modelBuilder.Entity("CadenceHub.Core.Entities.Cadence", b =>
                 {
                     b.Navigation("Enrollments");
@@ -1487,6 +1662,11 @@ namespace CadenceHub.Infrastructure.Data.Migrations
             modelBuilder.Entity("CadenceHub.Core.Entities.CadenceEnrollment", b =>
                 {
                     b.Navigation("Tasks");
+                });
+
+            modelBuilder.Entity("CadenceHub.Core.Entities.CadenceStep", b =>
+                {
+                    b.Navigation("Branches");
                 });
 #pragma warning restore 612, 618
         }

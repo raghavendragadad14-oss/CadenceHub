@@ -97,6 +97,20 @@
                             {
                                 <div class="ch-tl-text">@s.Instructions</div>
                             }
+                            @if (s.Branches.Count > 0)
+                            {
+                                <ul class="ch-branches" aria-label="Branches after step @s.Order">
+                                    @foreach (var b in s.Branches)
+                                    {
+                                        <li>
+                                            <span class="ch-branch-if">If @CadenceHub.Infrastructure.Cadences.CadenceEngine.Describe(b.Outcome).ToLowerInvariant()</span>
+                                            <span aria-hidden="true">→</span>
+                                            @if (b.Action == BranchAction.EndCadence) { <strong>end the cadence</strong> }
+                                            else { <strong>go to step @b.TargetOrder</strong> <span class="ch-sub">@b.TargetName</span> }
+                                        </li>
+                                    }
+                                </ul>
+                            }
                         </div>
                         @if (Model.CanEdit)
                         {
@@ -120,6 +134,11 @@
                         <form id="edit-@s.Id" class="collapse @(Model.EditStepId == s.Id ? "show" : "") mt-3 pt-3 border-top" asp-action="UpdateStep" asp-route-id="@c.Id" method="post">
                             <input type="hidden" name="Id" value="@s.Id" />
                             <partial name="_StepFields" model="editModel" />
+                            @if (CadenceStep.BranchOutcomes(s.Type).Count > 0)
+                            {
+                                var branchModel = (s, Model.Steps.Where(x => x.Order > s.Order).ToList());
+                                <partial name="_StepBranches" model="branchModel" />
+                            }
                             <button type="submit" class="btn btn-primary mt-3">Save step</button>
                         </form>
                     }

@@ -75,6 +75,9 @@ public class ProspectForm
     [Display(Name = "Owner")]
     public Guid OwnerId { get; set; }
 
+    /// <summary>New leads only: let the assignment rules pick the owner.</summary>
+    public bool UseAssignmentRules { get; set; }
+
     // Lead only
     [StringLength(200)]
     public string? Company { get; set; }

@@ -52,6 +52,20 @@ public class CadencesController(AppDbContext db, CadenceEngine engine, UserDirec
                 s.Template != null ? s.Template.Name : null, s.LinkedInAction, s.Instructions,
                 db.StepTasks.Count(t => t.CadenceStepId == s.Id && t.Status == StepTaskStatus.Open), s.AutoSend))
             .ToListAsync();
+        var stepIds = steps.Select(s => s.Id).ToList();
+        var branches = await db.StepBranches.AsNoTracking().Where(b => stepIds.Contains(b.CadenceStepId)).ToListAsync();
+        var byId = steps.ToDictionary(s => s.Id);
+        steps = steps.Select(s => s with
+        {
+            Branches = branches.Where(b => b.CadenceStepId == s.Id)
+                .OrderBy(b => b.Outcome)
+                .Select(b => new BranchView(b.Outcome, b.Action,
+                    b.TargetStepId is { } t && byId.TryGetValue(t, out var ts) ? ts.Order : null,
+                    b.TargetStepId is { } t2 && byId.TryGetValue(t2, out var ts2) ? ts2.Name : null))
+                .ToList(),
+            BranchTargets = branches.Where(b => b.CadenceStepId == s.Id)
+                .ToDictionary(b => b.Outcome, b => b.Action == BranchAction.EndCadence ? (Guid?)null : b.TargetStepId),
+        }).ToList();
 
         var live = await db.CadenceEnrollments.CountAsync(e => e.CadenceId == id && (e.Status == EnrollmentStatus.Active || e.Status == EnrollmentStatus.Paused));
         var completed = await db.CadenceEnrollments.CountAsync(e => e.CadenceId == id && e.Status == EnrollmentStatus.Completed);
@@ -186,6 +200,7 @@ public class CadencesController(AppDbContext db, CadenceEngine engine, UserDirec
             }
 
             await ApplyStepAsync(form, step);
+            await ApplyBranchesAsync(step, form.Branches);
             await db.SaveChangesAsync();
             Success($"Step {step.Order} saved.");
         });
@@ -208,6 +223,7 @@ public class CadencesController(AppDbContext db, CadenceEngine engine, UserDirec
                 throw new BusinessRuleException("This step has history from earlier prospects, so it can't be deleted. Create a new cadence instead, or keep the step.");
             }
 
+            db.StepBranches.RemoveRange(await db.StepBranches.Where(b => b.TargetStepId == stepId).ToListAsync());
             db.CadenceSteps.Remove(step);
             foreach (var s in cadence.Steps.Where(s => s.Order > step.Order))
             {
@@ -242,6 +258,10 @@ public class CadencesController(AppDbContext db, CadenceEngine engine, UserDirec
             await db.SaveChangesAsync();
             step.Order = b;
             await db.SaveChangesAsync();
+            if (await PruneBackwardBranchesAsync(cadence) is > 0 and var removed)
+            {
+                Error($"{removed} branch{(removed == 1 ? "" : "es")} would now go backwards, so {(removed == 1 ? "it was" : "they were")} removed. Check the branches on the moved steps.");
+            }
         });
         return RedirectToAction(nameof(Details), new { id });
     }
@@ -438,6 +458,49 @@ public class CadencesController(AppDbContext db, CadenceEngine engine, UserDirec
             _ => "Task",
         };
         if (step.Name.Length > 200) step.Name = step.Name[..200];
+    }
+
+    /// <summary>Replaces a step's branches from the form. Only later steps can be targets.</summary>
+    private async Task ApplyBranchesAsync(CadenceStep step, Dictionary<string, string>? form)
+    {
+        var existing = await db.StepBranches.Where(b => b.CadenceStepId == step.Id).ToListAsync();
+        db.StepBranches.RemoveRange(existing);
+
+        var outcomes = CadenceStep.BranchOutcomes(step.Type);
+        if (form is null || outcomes.Count == 0) return;
+
+        var later = await db.CadenceSteps.Where(s => s.CadenceId == step.CadenceId && s.Order > step.Order)
+            .Select(s => s.Id).ToListAsync();
+        foreach (var outcome in outcomes)
+        {
+            if (!form.TryGetValue(outcome.ToString(), out var choice) || string.IsNullOrWhiteSpace(choice) || choice == "next") continue;
+
+            if (choice == "end")
+            {
+                db.StepBranches.Add(new StepBranch { CadenceStepId = step.Id, Outcome = outcome, Action = BranchAction.EndCadence });
+            }
+            else if (Guid.TryParse(choice, out var target) && later.Contains(target))
+            {
+                db.StepBranches.Add(new StepBranch { CadenceStepId = step.Id, Outcome = outcome, Action = BranchAction.GoToStep, TargetStepId = target });
+            }
+            else
+            {
+                throw new BusinessRuleException("A branch can only go to a later step. Pick a later step or \"End the cadence\".");
+            }
+        }
+    }
+
+    /// <summary>After a reorder, drops branches whose target is no longer after their step.</summary>
+    private async Task<int> PruneBackwardBranchesAsync(Cadence cadence)
+    {
+        var orders = cadence.Steps.ToDictionary(s => s.Id, s => s.Order);
+        var ids = orders.Keys.ToList();
+        var bad = (await db.StepBranches.Where(b => ids.Contains(b.CadenceStepId) && b.Action == BranchAction.GoToStep).ToListAsync())
+            .Where(b => b.TargetStepId is not { } t || !orders.TryGetValue(t, out var to) || to <= orders[b.CadenceStepId])
+            .ToList();
+        db.StepBranches.RemoveRange(bad);
+        await db.SaveChangesAsync();
+        return bad.Count;
     }
 
     private static string? Clean(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();

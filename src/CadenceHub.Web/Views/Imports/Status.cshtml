@@ -29,9 +29,13 @@
     <div class="ch-card"><div class="ch-label">Updated</div><div class="ch-metric">@job.UpdatedCount.ToString("N0")</div></div>
     <div class="ch-card"><div class="ch-label">Skipped (already exist)</div><div class="ch-metric">@job.SkippedCount.ToString("N0")</div></div>
     <div class="ch-card"><div class="ch-label">Errors</div><div class="ch-metric @(job.ErrorCount > 0 ? "ch-overdue" : "")">@job.ErrorCount.ToString("N0")</div></div>
-    @if (Model.CadenceName is not null)
+    @if (job.UseAssignmentRules)
     {
-        <div class="ch-card"><div class="ch-label">Added to @Model.CadenceName</div><div class="ch-metric">@job.EnrolledCount.ToString("N0")</div></div>
+        <div class="ch-card"><div class="ch-label">Assigned by rules</div><div class="ch-metric">@job.AssignedByRulesCount.ToString("N0")</div></div>
+    }
+    @if (Model.CadenceName is not null || job.EnrolledCount > 0)
+    {
+        <div class="ch-card"><div class="ch-label">Added to @(Model.CadenceName ?? "cadences")</div><div class="ch-metric">@job.EnrolledCount.ToString("N0")</div></div>
     }
 </div>
 
