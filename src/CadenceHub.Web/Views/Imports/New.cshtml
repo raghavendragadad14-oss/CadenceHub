@@ -1,0 +1,39 @@
+@model ImportTarget
+@{
+    ViewData["Title"] = "Import prospects";
+}
+<div class="ch-page-head">
+    <div><div class="ch-crumb"><a href="/Imports">Imports</a> › New</div><h1>Import prospects</h1></div>
+    <a class="btn btn-outline-primary" href="/Imports">Past imports</a>
+</div>
+<div class="ch-split">
+    <form class="ch-card ch-col-main" method="post" asp-action="Upload" enctype="multipart/form-data">
+        <h2>1. Upload your file</h2>
+        <fieldset class="mb-3">
+            <legend class="form-label fs-6">Import as</legend>
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="target" id="t-lead" value="Lead" checked="@(Model == ImportTarget.Lead)" />
+                <label class="form-check-label" for="t-lead">Leads <span class="ch-sub">· people not yet qualified, with a company name</span></label>
+            </div>
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="target" id="t-contact" value="Contact" checked="@(Model == ImportTarget.Contact)" />
+                <label class="form-check-label" for="t-contact">Contacts <span class="ch-sub">· people at accounts; accounts are created from the company column</span></label>
+            </div>
+        </fieldset>
+        <label class="form-label" for="file">CSV or Excel (.xlsx) file, up to 10 MB and 50,000 rows</label>
+        <input class="form-control mb-3" type="file" id="file" name="file" accept=".csv,.xlsx" required />
+        <button type="submit" class="btn btn-primary ch-btn-lg">Upload and continue</button>
+    </form>
+    <aside class="ch-col-narrow">
+        <div class="ch-card ch-info">
+            <div class="fw-semibold mb-1">How it works</div>
+            <ol class="mb-2 ps-3">
+                <li>Upload the file. The first row must hold the column names.</li>
+                <li>Check how columns match fields like First name and Email.</li>
+                <li>Preview errors and duplicates before anything is saved.</li>
+                <li>The import runs in the background. Rows with errors are saved to a file you can download, fix and upload again.</li>
+            </ol>
+            <a href="/Imports/Sample?target=@Model">Download a sample file</a>
+        </div>
+    </aside>
+</div>

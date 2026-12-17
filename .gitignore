@@ -486,3 +486,6 @@ $RECYCLE.BIN/
 
 # Local Claude settings
 .claude/settings.local.json
+
+# Uploaded import files and error reports
+**/App_Data/

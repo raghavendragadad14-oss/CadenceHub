@@ -1,0 +1,133 @@
+@model ActivityPanelViewModel
+@{
+    var filters = new (string? Key, string Text)[] { (null, "All activity"), ("email", "Emails"), ("call", "Calls"), ("linkedin", "LinkedIn"), ("tasks", "Tasks, meetings and notes") };
+    var basePath = Model.ReturnUrl.Split('?')[0];
+    var today = DateTime.Today.ToString("yyyy-MM-dd");
+}
+<aside class="ch-card" aria-label="Activity">
+    <div class="ch-tabs"><span class="active">Activity</span></div>
+
+    @if (Model.ShowQuickActions)
+    {
+        <div class="ch-quick">
+            <button type="button" class="btn btn-outline-primary" data-bs-toggle="collapse" data-bs-target="#qa-call" aria-expanded="false">Log call</button>
+            <button type="button" class="btn btn-outline-primary" data-bs-toggle="collapse" data-bs-target="#qa-task" aria-expanded="false">New task</button>
+            <button type="button" class="btn btn-outline-primary" data-bs-toggle="collapse" data-bs-target="#qa-event" aria-expanded="false">New event</button>
+            <button type="button" class="btn btn-outline-primary" data-bs-toggle="collapse" data-bs-target="#qa-note" aria-expanded="false">Note</button>
+        </div>
+
+        <div id="qa-forms">
+            <form id="qa-call" class="collapse ch-card mb-3" data-bs-parent="#qa-forms" asp-controller="Activities" asp-action="LogCall" method="post">
+                <input type="hidden" name="LeadId" value="@Model.LeadId" /><input type="hidden" name="ContactId" value="@Model.ContactId" /><input type="hidden" name="ReturnUrl" value="@Model.ReturnUrl" />
+                <label class="form-label small" for="call-outcome">Outcome</label>
+                <select id="call-outcome" name="Outcome" class="form-select mb-2">
+                    <option value="Connected">Connected</option>
+                    <option value="LeftVoicemail">Left voicemail</option>
+                    <option value="NoAnswer">No answer</option>
+                    <option value="WrongNumber">Wrong number</option>
+                </select>
+                <label class="form-label small" for="call-notes">Notes</label>
+                <textarea id="call-notes" name="Body" class="form-control mb-2" rows="3"></textarea>
+                <button type="submit" class="btn btn-primary">Save call</button>
+            </form>
+
+            <form id="qa-task" class="collapse ch-card mb-3" data-bs-parent="#qa-forms" asp-controller="Activities" asp-action="NewTask" method="post">
+                <input type="hidden" name="LeadId" value="@Model.LeadId" /><input type="hidden" name="ContactId" value="@Model.ContactId" /><input type="hidden" name="ReturnUrl" value="@Model.ReturnUrl" />
+                <label class="form-label small" for="task-subject">Subject</label>
+                <input id="task-subject" name="Subject" class="form-control mb-2" required maxlength="300" placeholder="Send pricing sheet" />
+                <label class="form-label small" for="task-due">Due date</label>
+                <input id="task-due" name="Due" type="date" class="form-control mb-2" value="@today" required />
+                <label class="form-label small" for="task-body">Details</label>
+                <textarea id="task-body" name="Body" class="form-control mb-2" rows="2"></textarea>
+                <button type="submit" class="btn btn-primary">Save task</button>
+            </form>
+
+            <form id="qa-event" class="collapse ch-card mb-3" data-bs-parent="#qa-forms" asp-controller="Activities" asp-action="NewEvent" method="post">
+                <input type="hidden" name="LeadId" value="@Model.LeadId" /><input type="hidden" name="ContactId" value="@Model.ContactId" /><input type="hidden" name="ReturnUrl" value="@Model.ReturnUrl" />
+                <label class="form-label small" for="event-subject">Subject</label>
+                <input id="event-subject" name="Subject" class="form-control mb-2" required maxlength="300" placeholder="Demo meeting" />
+                <label class="form-label small" for="event-start">Starts</label>
+                <input id="event-start" name="Start" type="datetime-local" class="form-control mb-2" required />
+                <label class="form-label small" for="event-body">Details</label>
+                <textarea id="event-body" name="Body" class="form-control mb-2" rows="2"></textarea>
+                <button type="submit" class="btn btn-primary">Save event</button>
+            </form>
+
+            <form id="qa-note" class="collapse ch-card mb-3" data-bs-parent="#qa-forms" asp-controller="Activities" asp-action="AddNote" method="post">
+                <input type="hidden" name="LeadId" value="@Model.LeadId" /><input type="hidden" name="ContactId" value="@Model.ContactId" /><input type="hidden" name="ReturnUrl" value="@Model.ReturnUrl" />
+                <label class="form-label small" for="note-body">Note</label>
+                <textarea id="note-body" name="Body" class="form-control mb-2" rows="3" required></textarea>
+                <button type="submit" class="btn btn-primary">Save note</button>
+            </form>
+        </div>
+    }
+
+    @if (Model.ShowQuickActions || Model.AccountId is not null)
+    {
+    <form method="get" action="@basePath" class="d-flex align-items-center gap-2 mb-1">
+        <label for="activity-filter" class="ch-label">Show</label>
+        <select id="activity-filter" name="activity" class="form-select form-select-sm" onchange="this.form.submit()">
+            @foreach (var f in filters)
+            {
+                <option value="@(f.Key ?? "")" selected="@(f.Key == Model.Filter)">@f.Text</option>
+            }
+        </select>
+        <noscript><button type="submit" class="btn btn-sm btn-outline-primary">Apply</button></noscript>
+    </form>
+    }
+
+    <div class="ch-tl-head">Upcoming and overdue</div>
+    @if (Model.Upcoming.Count == 0)
+    {
+        <p class="ch-sub mb-2">Nothing due.</p>
+    }
+    @foreach (var item in Model.Upcoming)
+    {
+        <div class="ch-tl-item ch-boxed @(item.IsOverdue ? "overdue" : "")">
+            <div class="ch-badge @item.Type.BadgeClass()" aria-hidden="true">@item.Type.Badge()</div>
+            <div class="ch-tl-body">
+                <div class="ch-tl-title">@item.Title</div>
+                <div class="ch-sub @(item.IsOverdue ? "ch-overdue" : "")">@(item.IsOverdue ? "Overdue · " : "")@item.WhenText@(item.OwnerName is null ? "" : " · " + item.OwnerName)</div>
+                @if (!string.IsNullOrWhiteSpace(item.Text))
+                {
+                    <div class="ch-tl-text">@item.Text</div>
+                }
+            </div>
+            @if (item.WorkUrl is not null)
+            {
+                <a class="btn btn-sm btn-primary align-self-center" href="@item.WorkUrl">Open</a>
+            }
+            else if (item.CanComplete)
+            {
+                <form asp-controller="Activities" asp-action="Complete" method="post" class="align-self-center">
+                    <input type="hidden" name="id" value="@item.Id" /><input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+                    <button type="submit" class="btn btn-sm btn-outline-primary">Mark done</button>
+                </form>
+            }
+        </div>
+    }
+
+    @if (Model.PastByMonth.Count == 0)
+    {
+        <div class="ch-tl-head">Past activity</div>
+        <p class="ch-sub mb-0">No activity yet.</p>
+    }
+    @foreach (var month in Model.PastByMonth)
+    {
+        <div class="ch-tl-head">@month.Key</div>
+        @foreach (var item in month)
+        {
+            <div class="ch-tl-item">
+                <div class="ch-badge @item.Type.BadgeClass()" aria-hidden="true">@item.Type.Badge()</div>
+                <div class="ch-tl-body">
+                    <div class="ch-tl-title">@item.Title</div>
+                    <div class="ch-sub">@item.WhenText@(item.OwnerName is null ? "" : " · " + item.OwnerName)</div>
+                    @if (!string.IsNullOrWhiteSpace(item.Text))
+                    {
+                        <div class="ch-tl-text">@item.Text</div>
+                    }
+                </div>
+            </div>
+        }
+    }
+</aside>

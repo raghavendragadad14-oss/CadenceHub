@@ -1,0 +1,62 @@
+@using CadenceHub.Core.Templates
+@model CadenceHub.Web.Controllers.TemplateForm
+@{
+    var isNew = Model.Id is null;
+    var kindText = Model.Kind.Label().ToLowerInvariant();
+    ViewData["Title"] = isNew ? $"New {kindText}" : $"Edit {kindText}";
+}
+<div class="ch-page-head">
+    <div><div class="ch-crumb"><a href="/Templates?kind=@Model.Kind">Templates</a> › @(isNew ? "New" : "Edit")</div><h1>@ViewData["Title"]</h1></div>
+</div>
+<div class="ch-split">
+    <form method="post" asp-action="@(isNew ? "Create" : "Edit")" asp-route-id="@Model.Id" class="ch-card ch-col-main">
+        <input type="hidden" asp-for="Kind" />
+        <div class="row g-3">
+            <div class="col-md-8">
+                <label class="form-label" asp-for="Name"></label>
+                <input class="form-control" asp-for="Name" placeholder="@(Model.Kind == TemplateKind.Email ? "Intro: first touch" : Model.Kind == TemplateKind.CallScript ? "Discovery call" : "Connection note")" />
+                <span class="text-danger small" asp-validation-for="Name"></span>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" asp-for="Folder"></label>
+                <input class="form-control" asp-for="Folder" placeholder="Outbound" />
+            </div>
+            @if (Model.Kind == TemplateKind.Email)
+            {
+                <div class="col-12">
+                    <label class="form-label" asp-for="Subject"></label>
+                    <input class="form-control" asp-for="Subject" placeholder="Quick question about {Company}" />
+                    <span class="text-danger small" asp-validation-for="Subject"></span>
+                </div>
+            }
+            <div class="col-12">
+                <label class="form-label" asp-for="Body">@(Model.Kind == TemplateKind.CallScript ? "Script" : Model.Kind == TemplateKind.LinkedInNote ? "Note (up to 300 characters)" : "Body")</label>
+                <textarea class="form-control" asp-for="Body" rows="@(Model.Kind == TemplateKind.LinkedInNote ? 5 : 14)" maxlength="@(Model.Kind == TemplateKind.LinkedInNote ? 300 : 20000)"></textarea>
+                <span class="text-danger small" asp-validation-for="Body"></span>
+            </div>
+            <div class="col-12">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" asp-for="IsActive" />
+                    <label class="form-check-label" asp-for="IsActive">Active (can be picked for new cadence steps)</label>
+                </div>
+            </div>
+        </div>
+        <div class="ch-actions mt-4">
+            <button type="submit" class="btn btn-primary">Save</button>
+            <a class="btn btn-outline-primary" href="@(isNew ? $"/Templates?kind={Model.Kind}" : $"/Templates/Details/{Model.Id}")">Cancel</a>
+        </div>
+    </form>
+    <aside class="ch-col-narrow">
+        <div class="ch-card ch-info">
+            <div class="fw-semibold mb-2">Merge fields</div>
+            <p class="mb-2">Type these in braces. They're filled in for each prospect.</p>
+            @foreach (var f in MergeFields.Available)
+            {
+                <div class="mb-1"><code class="ch-merge">{@f.Key}</code> <span class="ch-sub">@f.Description</span></div>
+            }
+        </div>
+    </aside>
+</div>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

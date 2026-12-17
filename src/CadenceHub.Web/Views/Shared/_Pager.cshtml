@@ -1,0 +1,20 @@
+@model (int Page, int Pages, int Total, string BaseQuery)
+@if (Model.Pages > 1)
+{
+    var sep = string.IsNullOrEmpty(Model.BaseQuery) ? "?" : "?" + Model.BaseQuery + "&";
+    <nav class="ch-pager" aria-label="Pages">
+        <span class="ch-sub">Page @Model.Page of @Model.Pages · @Model.Total.ToString("N0") records</span>
+        @if (Model.Page > 1)
+        {
+            <a class="btn btn-sm btn-outline-primary" href="@(sep)page=@(Model.Page - 1)">Previous</a>
+        }
+        @if (Model.Page < Model.Pages)
+        {
+            <a class="btn btn-sm btn-outline-primary" href="@(sep)page=@(Model.Page + 1)">Next</a>
+        }
+    </nav>
+}
+else
+{
+    <div class="ch-pager"><span class="ch-sub">@Model.Total.ToString("N0") records</span></div>
+}

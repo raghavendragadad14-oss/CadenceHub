@@ -1,0 +1,132 @@
+@model ProspectListViewModel
+@{
+    var noun = Model.IsLead ? "Leads" : "Contacts";
+    var single = Model.IsLead ? "lead" : "contact";
+    var ctl = Model.IsLead ? "Leads" : "Contacts";
+    ViewData["Title"] = noun;
+    var baseQuery = $"q={Uri.EscapeDataString(Model.Q ?? "")}&scope={Model.Scope}" + (Model.Status is null ? "" : $"&status={Model.Status}");
+    var idField = Model.IsLead ? "LeadIds" : "ContactIds";
+}
+<div class="ch-page-head">
+    <div>
+        <div class="ch-crumb">@noun</div>
+        <h1>@(Model.Scope == "all" ? "All" : "My") @noun.ToLowerInvariant()</h1>
+    </div>
+    <div class="ch-actions">
+        <a class="btn btn-outline-primary" href="/Imports/New?target=@(Model.IsLead ? "Lead" : "Contact")">Import CSV or Excel</a>
+        <a class="btn btn-primary" href="/@ctl/Create">New @single</a>
+    </div>
+</div>
+
+<form method="get" class="ch-toolbar">
+    <label class="visually-hidden" for="list-q">Search this list</label>
+    <input id="list-q" name="q" value="@Model.Q" class="form-control ch-grow" placeholder="Search by name, email or company" />
+    <label class="visually-hidden" for="list-scope">Show</label>
+    <select id="list-scope" name="scope" class="form-select">
+        <option value="mine" selected="@(Model.Scope != "all")">My @noun.ToLowerInvariant()</option>
+        <option value="all" selected="@(Model.Scope == "all")">All @noun.ToLowerInvariant()</option>
+    </select>
+    @if (Model.IsLead)
+    {
+        <label class="visually-hidden" for="list-status">Status</label>
+        <select id="list-status" name="status" class="form-select">
+            <option value="">Any status</option>
+            @foreach (var s in Enum.GetValues<LeadStatus>())
+            {
+                <option value="@s" selected="@(s == Model.Status)">@s.Label()</option>
+            }
+        </select>
+    }
+    <button type="submit" class="btn btn-outline-primary">Apply</button>
+</form>
+
+<section class="ch-card ch-card-flush">
+    <form id="bulk-form" asp-controller="Cadences" asp-action="Enroll" method="post" class="ch-bulkbar">
+        <input type="hidden" name="ReturnUrl" value="@Context.Request.Path@Context.Request.QueryString" />
+        <span class="ch-sub">Selected @noun.ToLowerInvariant():</span>
+        @if (Model.ActiveCadences.Count == 0)
+        {
+            <span class="ch-sub">create and activate a <a href="/Cadences">cadence</a> to add them to one.</span>
+        }
+        else
+        {
+            <label class="visually-hidden" for="bulk-cadence">Cadence</label>
+            <select id="bulk-cadence" name="CadenceId" class="form-select">
+                @foreach (var c in Model.ActiveCadences)
+                {
+                    <option value="@c.Value">@c.Text</option>
+                }
+            </select>
+            <label class="ch-sub" for="bulk-rep">worked by</label>
+            <select id="bulk-rep" name="AssignedToId" class="form-select" style="min-width:160px">
+                @foreach (var r in Model.Reps)
+                {
+                    <option value="@r.Value" selected="@r.Selected">@r.Text</option>
+                }
+            </select>
+            <button type="submit" class="btn btn-primary">Add to cadence</button>
+        }
+    </form>
+    <table class="ch-table">
+        <thead>
+            <tr>
+                <th scope="col" style="width:4%"><input type="checkbox" class="form-check-input ch-check" aria-label="Select all" onclick="document.querySelectorAll('.ch-row-check').forEach(c => c.checked = this.checked)" /></th>
+                <th scope="col" style="width:16%">Name</th>
+                <th scope="col" style="width:15%">@(Model.IsLead ? "Company" : "Account")</th>
+                <th scope="col" style="width:13%">Title</th>
+                <th scope="col" style="width:18%">Email</th>
+                @if (Model.IsLead)
+                {
+                    <th scope="col" style="width:9%">Status</th>
+                }
+                <th scope="col" style="width:12%">Cadence</th>
+                <th scope="col" style="width:14%">Owner</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Rows.Items.Count == 0)
+            {
+                <tr><td colspan="@(Model.IsLead ? 8 : 7)" class="ch-empty-row">No @noun.ToLowerInvariant() match. <a href="/@ctl/Create">Create one</a> or <a href="/Imports/New?target=@(Model.IsLead ? "Lead" : "Contact")">import a file</a>.</td></tr>
+            }
+            @foreach (var r in Model.Rows.Items)
+            {
+                <tr>
+                    <td><input type="checkbox" class="form-check-input ch-check ch-row-check" name="@idField" value="@r.Id" form="bulk-form" aria-label="Select @r.Name" /></td>
+                    <th scope="row"><a href="/@ctl/Details/@r.Id">@r.Name</a></th>
+                    <td>
+                        @if (!Model.IsLead && r.AccountId is not null)
+                        {
+                            <a href="/Accounts/Details/@r.AccountId">@r.Company</a>
+                        }
+                        else
+                        {
+                            @r.Company
+                        }
+                    </td>
+                    <td>@r.Title</td>
+                    <td>@r.Email</td>
+                    @if (Model.IsLead)
+                    {
+                        <td><span class="ch-chip @r.Status!.Value.ChipClass()">@r.Status.Value.Label()</span></td>
+                    }
+                    <td>
+                        @if (r.CadenceName is not null)
+                        {
+                            @r.CadenceName
+                            @if (r.CadenceStatus == EnrollmentStatus.Paused)
+                            {
+                                <span class="ch-chip ch-chip-amber ms-1">Paused</span>
+                            }
+                        }
+                        else
+                        {
+                            <span class="ch-sub">None</span>
+                        }
+                    </td>
+                    <td title="@r.OwnerName">@r.OwnerName</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    <partial name="_Pager" model="(Model.Rows.Page, Model.Rows.Pages, Model.Rows.Total, baseQuery)" />
+</section>

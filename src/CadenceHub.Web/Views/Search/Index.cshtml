@@ -1,0 +1,25 @@
+@model SearchViewModel
+<div class="ch-page-head"><h1>Search results@(string.IsNullOrWhiteSpace(Model.Q) ? "" : $" for \"{Model.Q}\"")</h1></div>
+<section class="ch-card ch-card-flush">
+    <table class="ch-table">
+        <thead><tr><th scope="col" style="width:14%">Type</th><th scope="col" style="width:36%">Name</th><th scope="col" style="width:50%">Details</th></tr></thead>
+        <tbody>
+            @if ((Model.Q?.Trim().Length ?? 0) < 2)
+            {
+                <tr><td colspan="3" class="ch-empty-row">Type at least 2 characters in the search box.</td></tr>
+            }
+            else if (Model.Results.Count == 0)
+            {
+                <tr><td colspan="3" class="ch-empty-row">Nothing found. Check the spelling, or search by email.</td></tr>
+            }
+            @foreach (var r in Model.Results)
+            {
+                <tr>
+                    <td><span class="ch-chip">@r.Kind</span></td>
+                    <th scope="row"><a href="@r.Url">@r.Title</a></th>
+                    <td class="ch-sub">@r.Subtitle</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</section>

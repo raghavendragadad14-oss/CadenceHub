@@ -1,0 +1,210 @@
+@model CadenceDetailsViewModel
+@{
+    var c = Model.Cadence;
+    ViewData["Title"] = c.Name;
+    var locked = Model.LiveMembers > 0;
+    var memberTabs = new (string Key, string Text)[] { ("live", "In cadence"), ("completed", "Completed"), ("removed", "Removed") };
+}
+<div class="d-flex flex-column gap-3">
+    <section class="ch-card ch-record-head">
+        <div class="ch-record-icon" aria-hidden="true">C</div>
+        <div class="ch-record-title">
+            <div class="ch-crumb"><a href="/Cadences">Cadences</a> › Cadence</div>
+            <h1>@c.Name <span class="ch-chip @c.Status.ChipClass() align-middle">@c.Status.Label()</span></h1>
+            <div class="ch-sub" style="font-size:14px">@Model.Steps.Count steps · @Model.LiveMembers.ToString("N0") in cadence · @Model.CompletedMembers.ToString("N0") completed · owner @Model.OwnerName</div>
+        </div>
+        @if (Model.CanEdit)
+        {
+            <div class="ch-actions">
+                @if (c.Status != CadenceStatus.Active)
+                {
+                    <form asp-action="Activate" asp-route-id="@c.Id" method="post"><button type="submit" class="btn btn-primary">@(c.Status == CadenceStatus.Paused ? "Resume" : "Activate")</button></form>
+                }
+                else
+                {
+                    <form asp-action="Pause" asp-route-id="@c.Id" method="post"><button type="submit" class="btn btn-outline-primary">Pause</button></form>
+                }
+                <button type="button" class="btn btn-outline-primary" data-bs-toggle="collapse" data-bs-target="#rename" aria-expanded="false">Edit details</button>
+                <form asp-action="Archive" asp-route-id="@c.Id" method="post" onsubmit="return confirm('Archive this cadence? It can no longer be changed or used.')"><button type="submit" class="btn btn-outline-primary">Archive</button></form>
+            </div>
+        }
+    </section>
+
+    @if (Model.CanEdit)
+    {
+        <form id="rename" class="collapse ch-card" asp-action="Rename" asp-route-id="@c.Id" method="post">
+            <label class="form-label" for="r-name">Name</label>
+            <input class="form-control mb-2" id="r-name" name="Name" value="@c.Name" maxlength="200" required />
+            <label class="form-label" for="r-desc">Description</label>
+            <textarea class="form-control mb-2" id="r-desc" name="Description" rows="2" maxlength="2000">@c.Description</textarea>
+            <button type="submit" class="btn btn-primary">Save</button>
+        </form>
+    }
+    @if (!string.IsNullOrWhiteSpace(c.Description))
+    {
+        <p class="mb-0">@c.Description</p>
+    }
+
+    <nav class="ch-tabs mb-0" aria-label="Cadence sections">
+        <a class="@(Model.Tab == "steps" ? "active" : "")" href="/Cadences/Details/@c.Id">Steps (@Model.Steps.Count)</a>
+        <a class="@(Model.Tab == "members" ? "active" : "")" href="/Cadences/Details/@c.Id?tab=members">Prospects (@Model.LiveMembers.ToString("N0"))</a>
+    </nav>
+
+    @if (Model.Tab == "steps")
+    {
+        @if (c.Status == CadenceStatus.Draft && Model.Steps.Count > 0 && Model.CanEdit)
+        {
+            <div class="ch-card ch-info">This cadence is a draft. Activate it when the steps are ready, then add prospects from a lead or contact list.</div>
+        }
+        @if (locked && Model.CanEdit)
+        {
+            <div class="ch-card ch-info">@Model.LiveMembers.ToString("N0") prospects are in this cadence, so steps can't be removed or reordered. You can still edit step content and add steps at the end.</div>
+        }
+
+        <div class="ch-steps">
+            @if (Model.Steps.Count == 0)
+            {
+                <div class="ch-card ch-empty-row">No steps yet. Add the first one below, for example an intro email.</div>
+            }
+            @foreach (var s in Model.Steps)
+            {
+                if (s.Order > 1)
+                {
+                    <div class="ch-step-link" aria-hidden="true"></div>
+                }
+                <div class="ch-step d-block">
+                    <div class="d-flex gap-3 align-items-start">
+                        <div class="ch-badge @s.Type.BadgeClass()" aria-hidden="true">@s.Type.Badge()</div>
+                        <div class="ch-step-main">
+                            <div class="ch-tl-title">Step @s.Order · @s.Type.Label()@(s.Type == StepType.Wait ? "" : ": " + s.Name)
+                                @if (s.Priority == StepPriority.High) { <span class="ch-chip ch-chip-red ms-1">High priority</span> }
+                            </div>
+                            <div class="ch-sub">
+                                @if (s.Type == StepType.Wait)
+                                {
+                                    @($"Waits {s.DelayDays} business day{(s.DelayDays == 1 ? "" : "s")}, then moves on")
+                                }
+                                else
+                                {
+                                    @(s.DelayDays == 0 ? (s.Order == 1 ? "Due when added" : "Due right after the previous step") : $"Due {s.DelayDays} business day{(s.DelayDays == 1 ? "" : "s")} after the previous step")
+                                    @if (s.TemplateName is not null) { <text> · </text><a href="/Templates/Details/@s.TemplateId">@s.TemplateName</a> }
+                                    @if (s.LinkedInAction is { } la) { <text> · @la.Label()</text> }
+                                }
+                                @if (s.OpenTasks > 0) { <text> · @s.OpenTasks open</text> }
+                            </div>
+                            @if (s.Instructions is not null)
+                            {
+                                <div class="ch-tl-text">@s.Instructions</div>
+                            }
+                        </div>
+                        @if (Model.CanEdit)
+                        {
+                            <div class="ch-step-actions">
+                                @if (!locked)
+                                {
+                                    <form asp-action="MoveStep" asp-route-id="@c.Id" method="post"><input type="hidden" name="stepId" value="@s.Id" /><input type="hidden" name="direction" value="-1" /><button type="submit" class="btn btn-sm btn-outline-primary" disabled="@(s.Order == 1)" aria-label="Move step @s.Order up">↑</button></form>
+                                    <form asp-action="MoveStep" asp-route-id="@c.Id" method="post"><input type="hidden" name="stepId" value="@s.Id" /><input type="hidden" name="direction" value="1" /><button type="submit" class="btn btn-sm btn-outline-primary" disabled="@(s.Order == Model.Steps.Count)" aria-label="Move step @s.Order down">↓</button></form>
+                                }
+                                <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="collapse" data-bs-target="#edit-@s.Id" aria-expanded="false">Edit</button>
+                                @if (!locked)
+                                {
+                                    <form asp-action="DeleteStep" asp-route-id="@c.Id" method="post" onsubmit="return confirm('Delete step @s.Order?')"><input type="hidden" name="stepId" value="@s.Id" /><button type="submit" class="btn btn-sm btn-outline-primary">Delete</button></form>
+                                }
+                            </div>
+                        }
+                    </div>
+                    @if (Model.CanEdit)
+                    {
+                        var editModel = ("e" + s.Order, (StepView?)s, Model.Templates, locked);
+                        <form id="edit-@s.Id" class="collapse @(Model.EditStepId == s.Id ? "show" : "") mt-3 pt-3 border-top" asp-action="UpdateStep" asp-route-id="@c.Id" method="post">
+                            <input type="hidden" name="Id" value="@s.Id" />
+                            <partial name="_StepFields" model="editModel" />
+                            <button type="submit" class="btn btn-primary mt-3">Save step</button>
+                        </form>
+                    }
+                </div>
+            }
+        </div>
+
+        @if (Model.CanEdit)
+        {
+            var newModel = ("new", (StepView?)null, Model.Templates, false);
+            <form class="ch-card" asp-action="AddStep" asp-route-id="@c.Id" method="post">
+                <h2>Add step @(Model.Steps.Count + 1)</h2>
+                <partial name="_StepFields" model="newModel" />
+                <button type="submit" class="btn btn-primary mt-3">Add step</button>
+                @if (Model.Templates.GetValueOrDefault(TemplateKind.Email) is null)
+                {
+                    <p class="ch-sub mt-2 mb-0">Email steps need an email template. <a href="/Templates/Create?kind=Email">Create one</a>.</p>
+                }
+            </form>
+        }
+    }
+    else
+    {
+        <nav class="d-flex gap-2" aria-label="Prospect filter">
+            @foreach (var t in memberTabs)
+            {
+                <a class="btn btn-sm @(Model.MemberFilter == t.Key ? "btn-primary" : "btn-outline-primary")" href="/Cadences/Details/@c.Id?tab=members&members=@t.Key">@t.Text</a>
+            }
+        </nav>
+        <section class="ch-card ch-card-flush">
+            <table class="ch-table">
+                <thead><tr><th scope="col" style="width:22%">Prospect</th><th scope="col" style="width:20%">Company</th><th scope="col" style="width:10%">Status</th><th scope="col" style="width:10%">Step</th><th scope="col" style="width:14%">Next due</th><th scope="col" style="width:12%">Worked by</th><th scope="col" style="width:12%"></th></tr></thead>
+                <tbody>
+                    @if (Model.Members.Count == 0)
+                    {
+                        <tr><td colspan="7" class="ch-empty-row">No prospects here. Add them from the <a href="/Leads">Leads</a> or <a href="/Contacts">Contacts</a> list, or when you import a file.</td></tr>
+                    }
+                    @foreach (var m in Model.Members)
+                    {
+                        var returnUrl = $"/Cadences/Details/{c.Id}?tab=members&members={Model.MemberFilter}";
+                        <tr>
+                            <th scope="row"><a href="/@(m.IsLead ? "Leads" : "Contacts")/Details/@m.ProspectId">@m.Name</a></th>
+                            <td>@m.Company</td>
+                            <td><span class="ch-chip @m.Status.ChipClass()">@m.Status.Label()</span></td>
+                            <td>@m.CurrentStep of @Model.Steps.Count</td>
+                            <td>@(m.NextDue ?? "")</td>
+                            <td>@m.AssignedTo</td>
+                            <td>
+                                @if (m.Status is EnrollmentStatus.Active or EnrollmentStatus.Paused)
+                                {
+                                    <div class="d-flex gap-1">
+                                        <form asp-action="@(m.Status == EnrollmentStatus.Active ? "PauseEnrollment" : "ResumeEnrollment")" method="post">
+                                            <input type="hidden" name="id" value="@m.EnrollmentId" /><input type="hidden" name="returnUrl" value="@returnUrl" />
+                                            <button type="submit" class="btn btn-sm btn-outline-primary">@(m.Status == EnrollmentStatus.Active ? "Pause" : "Resume")</button>
+                                        </form>
+                                        <form asp-action="RemoveEnrollment" method="post" onsubmit="return confirm('Remove @m.Name from this cadence?')">
+                                            <input type="hidden" name="id" value="@m.EnrollmentId" /><input type="hidden" name="returnUrl" value="@returnUrl" />
+                                            <button type="submit" class="btn btn-sm btn-outline-primary">Remove</button>
+                                        </form>
+                                    </div>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </section>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        // Show only the fields that apply to the chosen step type, and send only the matching template.
+        function syncStep(box) {
+            const sel = box.querySelector('.ch-type');
+            const type = sel ? sel.value : box.dataset.type;
+            box.querySelectorAll('.ch-only').forEach(el => el.hidden = !el.classList.contains('ch-only-' + type));
+            box.querySelectorAll('.ch-only-inline').forEach(el => el.hidden = !el.classList.contains('ch-only-' + type));
+            box.querySelectorAll('.ch-not-task').forEach(el => el.hidden = type === 'Task');
+            box.querySelectorAll('.ch-not-wait').forEach(el => el.hidden = type === 'Wait');
+            box.querySelectorAll('.ch-for-wait').forEach(el => el.hidden = type !== 'Wait');
+            box.querySelectorAll('select[name="TemplateId"]').forEach(el => el.disabled = el.dataset.kind !== type);
+        }
+        document.querySelectorAll('.ch-step-fields').forEach(box => {
+            syncStep(box);
+            box.querySelector('.ch-type')?.addEventListener('change', () => syncStep(box));
+        });
+    </script>
+}

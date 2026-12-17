@@ -1,0 +1,61 @@
+@model AccountRecordViewModel
+@{
+    var a = Model.Account;
+    ViewData["Title"] = a.Name;
+}
+<div class="d-flex flex-column gap-3">
+    <section class="ch-card ch-record-head">
+        <div class="ch-record-icon" aria-hidden="true">@char.ToUpperInvariant(a.Name[0])</div>
+        <div class="ch-record-title">
+            <div class="ch-crumb"><a href="/Accounts">Accounts</a> › Account</div>
+            <h1>@a.Name</h1>
+            <div class="ch-sub" style="font-size:14px">@string.Join(" · ", new[] { a.Industry, a.City, a.Country }.Where(x => x is not null))</div>
+        </div>
+        <div class="ch-actions">
+            <a class="btn btn-primary" href="/Contacts/Create?accountId=@a.Id">New contact</a>
+            <a class="btn btn-outline-primary" href="/Accounts/Edit/@a.Id">Edit</a>
+            <form asp-action="Delete" asp-route-id="@a.Id" method="post" onsubmit="return confirm('Delete this account? This can\'t be undone.')">
+                <button type="submit" class="btn btn-outline-primary">Delete</button>
+            </form>
+        </div>
+    </section>
+    <div class="ch-split">
+        <div class="ch-col-main">
+            <section class="ch-card">
+                <h2>Details</h2>
+                <div class="ch-fields">
+                    <div><div class="ch-label">Website</div>@if (a.Website is not null) { <a href="@a.Website" target="_blank" rel="noopener noreferrer">@a.Website</a> } else { <span class="ch-sub">None</span> }</div>
+                    <div><div class="ch-label">Phone</div>@(a.Phone ?? "None")</div>
+                    <div><div class="ch-label">Industry</div>@(a.Industry ?? "None")</div>
+                    <div><div class="ch-label">Employees</div>@(a.Employees?.ToString("N0") ?? "None")</div>
+                    <div><div class="ch-label">Owner</div>@Model.OwnerName</div>
+                    <div><div class="ch-label">Location</div>@(string.Join(", ", new[] { a.City, a.Country }.Where(x => x is not null)) is { Length: > 0 } loc ? loc : "None")</div>
+                </div>
+            </section>
+            <section class="ch-card ch-card-flush">
+                <h2>Contacts (@Model.Contacts.Count)</h2>
+                <table class="ch-table mt-2">
+                    <thead><tr><th scope="col" style="width:28%">Name</th><th scope="col" style="width:22%">Title</th><th scope="col" style="width:28%">Email</th><th scope="col" style="width:22%">Cadence</th></tr></thead>
+                    <tbody>
+                        @if (Model.Contacts.Count == 0)
+                        {
+                            <tr><td colspan="4" class="ch-empty-row">No contacts yet.</td></tr>
+                        }
+                        @foreach (var c in Model.Contacts)
+                        {
+                            <tr>
+                                <th scope="row"><a href="/Contacts/Details/@c.Id">@c.Name</a></th>
+                                <td>@c.Title</td>
+                                <td>@c.Email</td>
+                                <td>@(c.CadenceName ?? "None")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </section>
+        </div>
+        <div class="ch-col-side">
+            <partial name="_ActivityPanel" model="Model.Activity" />
+        </div>
+    </div>
+</div>

@@ -1,0 +1,94 @@
+@model ProspectRecordViewModel
+@{
+    var p = Model.Prospect;
+    var ctl = Model.IsLead ? "Leads" : "Contacts";
+    var kind = Model.IsLead ? "Lead" : "Contact";
+    ViewData["Title"] = p.FullName;
+    var initials = string.Concat(new[] { p.FirstName, p.LastName }.Where(n => !string.IsNullOrWhiteSpace(n)).Select(n => char.ToUpperInvariant(n![0])));
+    var lead = p as Lead;
+}
+<div class="d-flex flex-column gap-3">
+    <section class="ch-card ch-record-head">
+        <div class="ch-record-icon" aria-hidden="true">@initials</div>
+        <div class="ch-record-title">
+            <div class="ch-crumb"><a href="/@ctl">@ctl</a> › @kind</div>
+            <h1>@p.FullName</h1>
+            <div class="ch-sub" style="font-size:14px">
+                @p.Title@(p.Title is not null && Model.Company is not null ? " · " : "")
+                @if (Model.AccountId is not null)
+                {
+                    <a href="/Accounts/Details/@Model.AccountId">@Model.Company</a>
+                }
+                else
+                {
+                    @Model.Company
+                }
+                @(p.City is not null ? " · " + p.City : "")
+            </div>
+        </div>
+        <div class="ch-actions">
+            @if (!string.IsNullOrWhiteSpace(p.Phone ?? p.MobilePhone) && !p.DoNotCall)
+            {
+                <a class="btn btn-primary" href="tel:@(p.Phone ?? p.MobilePhone)">Call</a>
+            }
+            @if (!string.IsNullOrWhiteSpace(p.Email) && !p.EmailOptOut)
+            {
+                <a class="btn btn-outline-primary" href="mailto:@p.Email">Email</a>
+            }
+            <a class="btn btn-outline-primary" href="/@ctl/Edit/@p.Id">Edit</a>
+            <form asp-controller="@ctl" asp-action="Delete" asp-route-id="@p.Id" method="post" onsubmit="return confirm('Delete @p.FullName and their activity? This can\'t be undone.')">
+                <button type="submit" class="btn btn-outline-primary">Delete</button>
+            </form>
+        </div>
+    </section>
+
+    <partial name="_CadencePanel" model="Model.Cadence" />
+
+    <div class="ch-split">
+        <div class="ch-col-main">
+            <section class="ch-card">
+                <h2>Details</h2>
+                <div class="ch-fields">
+                    <div><div class="ch-label">Email</div>@if (p.Email is not null) { <a href="mailto:@p.Email">@p.Email</a> } else { <span class="ch-sub">None</span> }</div>
+                    <div><div class="ch-label">Phone</div>@if (p.Phone is not null) { <a href="tel:@p.Phone">@p.Phone</a> } else { <span class="ch-sub">None</span> }</div>
+                    <div><div class="ch-label">Mobile</div>@(p.MobilePhone ?? "None")</div>
+                    <div><div class="ch-label">LinkedIn</div>@if (p.LinkedInUrl is not null) { <a href="@p.LinkedInUrl" target="_blank" rel="noopener noreferrer">@p.LinkedInUrl.Replace("https://", "").Replace("www.", "")</a> } else { <span class="ch-sub">None</span> }</div>
+                    <div><div class="ch-label">Owner</div>@Model.OwnerName</div>
+                    <div><div class="ch-label">Lead source</div>@(p.LeadSource ?? "None")</div>
+                    @if (lead is not null)
+                    {
+                        <div><div class="ch-label">Status</div><span class="ch-chip @lead.Status.ChipClass()">@lead.Status.Label()</span></div>
+                    }
+                    <div><div class="ch-label">Location</div>@(string.Join(", ", new[] { p.City, p.Country }.Where(x => x is not null)) is { Length: > 0 } loc ? loc : "None")@(Model.LocalTimeText is null ? "" : " · " + Model.LocalTimeText)</div>
+                    <div><div class="ch-label">Do not call</div>@(p.DoNotCall ? "Yes" : "No")</div>
+                    <div><div class="ch-label">Email opt out</div>@(p.EmailOptOut ? "Yes" : "No")</div>
+                </div>
+            </section>
+
+            <section class="ch-card ch-card-flush">
+                <h2>Cadence history</h2>
+                <table class="ch-table mt-2">
+                    <thead><tr><th scope="col" style="width:40%">Cadence</th><th scope="col" style="width:18%">Started</th><th scope="col" style="width:18%">Ended</th><th scope="col" style="width:24%">Result</th></tr></thead>
+                    <tbody>
+                        @if (Model.History.Count == 0)
+                        {
+                            <tr><td colspan="4" class="ch-empty-row">Not in any cadence yet.</td></tr>
+                        }
+                        @foreach (var h in Model.History)
+                        {
+                            <tr>
+                                <th scope="row"><a href="/Cadences/Details/@h.CadenceId">@h.CadenceName</a></th>
+                                <td>@h.StartedLocal.ToString("d MMM yyyy")</td>
+                                <td>@(h.EndedLocal?.ToString("d MMM yyyy") ?? "In progress")</td>
+                                <td><span class="ch-chip @h.Status.ChipClass()">@h.Status.Label()</span> <span class="ch-sub">@h.EndReason</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </section>
+        </div>
+        <div class="ch-col-side">
+            <partial name="_ActivityPanel" model="Model.Activity" />
+        </div>
+    </div>
+</div>

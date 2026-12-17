@@ -1,0 +1,39 @@
+@model AccountListViewModel
+@{
+    ViewData["Title"] = "Accounts";
+    var baseQuery = "q=" + Uri.EscapeDataString(Model.Q ?? "");
+}
+<div class="ch-page-head">
+    <div><div class="ch-crumb">Accounts</div><h1>All accounts</h1></div>
+    <div class="ch-actions">
+        <a class="btn btn-outline-primary" href="/Imports/New?target=Contact">Import contacts</a>
+        <a class="btn btn-primary" href="/Accounts/Create">New account</a>
+    </div>
+</div>
+<form method="get" class="ch-toolbar">
+    <label class="visually-hidden" for="acc-q">Search accounts</label>
+    <input id="acc-q" name="q" value="@Model.Q" class="form-control ch-grow" placeholder="Search by name or city" />
+    <button type="submit" class="btn btn-outline-primary">Search</button>
+</form>
+<section class="ch-card ch-card-flush">
+    <table class="ch-table">
+        <thead><tr><th scope="col" style="width:34%">Account</th><th scope="col" style="width:20%">Industry</th><th scope="col" style="width:18%">City</th><th scope="col" style="width:12%">Contacts</th><th scope="col" style="width:16%">Owner</th></tr></thead>
+        <tbody>
+            @if (Model.Rows.Items.Count == 0)
+            {
+                <tr><td colspan="5" class="ch-empty-row">No accounts yet. Accounts are also created when you import contacts with a company column.</td></tr>
+            }
+            @foreach (var a in Model.Rows.Items)
+            {
+                <tr>
+                    <th scope="row"><a href="/Accounts/Details/@a.Id">@a.Name</a></th>
+                    <td>@a.Industry</td>
+                    <td>@a.City</td>
+                    <td>@a.Contacts</td>
+                    <td>@a.OwnerName</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    <partial name="_Pager" model="(Model.Rows.Page, Model.Rows.Pages, Model.Rows.Total, baseQuery)" />
+</section>

@@ -1,0 +1,125 @@
+@model ProspectForm
+@{
+    var isLead = (bool)ViewData["IsLead"]!;
+    var owners = (List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewData["Owners"]!;
+    var accounts = (List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewData["Accounts"]!;
+    var single = isLead ? "lead" : "contact";
+    var ctl = isLead ? "Leads" : "Contacts";
+    var isNew = Model.Id is null;
+    ViewData["Title"] = isNew ? $"New {single}" : $"Edit {single}";
+    var f = Model;
+}
+<div class="ch-page-head">
+    <div>
+        <div class="ch-crumb"><a href="/@ctl">@ctl</a> › @(isNew ? "New" : "Edit")</div>
+        <h1>@(isNew ? $"New {single}" : $"Edit {single}")</h1>
+    </div>
+</div>
+
+<form method="post" asp-controller="@ctl" asp-action="@(isNew ? "Create" : "Edit")" asp-route-id="@f.Id" class="ch-card" style="max-width:900px">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+    <div class="row g-3">
+        <div class="col-md-6">
+            <label class="form-label" asp-for="FirstName"></label>
+            <input class="form-control" asp-for="FirstName" />
+        </div>
+        <div class="col-md-6">
+            <label class="form-label" asp-for="LastName"></label>
+            <input class="form-control" asp-for="LastName" />
+            <span class="text-danger small" asp-validation-for="LastName"></span>
+        </div>
+        @if (isLead)
+        {
+            <div class="col-md-6">
+                <label class="form-label" for="Company">Company</label>
+                <input class="form-control" id="Company" name="Company" value="@f.Company" maxlength="200" />
+                <span class="text-danger small">@ViewData.ModelState["Company"]?.Errors.FirstOrDefault()?.ErrorMessage</span>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="Status">Status</label>
+                <select class="form-select" id="Status" name="Status">
+                    @foreach (var s in Enum.GetValues<LeadStatus>())
+                    {
+                        <option value="@s" selected="@(s == f.Status)">@s.Label()</option>
+                    }
+                </select>
+            </div>
+        }
+        else
+        {
+            <div class="col-md-6">
+                <label class="form-label" for="AccountId">Account</label>
+                <select class="form-select" id="AccountId" name="AccountId">
+                    <option value="">No account</option>
+                    @foreach (var a in accounts)
+                    {
+                        <option value="@a.Value" selected="@a.Selected">@a.Text</option>
+                    }
+                </select>
+                <div class="ch-sub mt-1">Not listed? <a href="/Accounts/Create">Create the account</a> first.</div>
+            </div>
+            <div class="col-md-6"></div>
+        }
+        <div class="col-md-6">
+            <label class="form-label" asp-for="Title"></label>
+            <input class="form-control" asp-for="Title" />
+        </div>
+        <div class="col-md-6">
+            <label class="form-label" asp-for="Email"></label>
+            <input class="form-control" asp-for="Email" type="email" placeholder="name@company.com" />
+            <span class="text-danger small" asp-validation-for="Email"></span>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label" asp-for="Phone"></label>
+            <input class="form-control" asp-for="Phone" type="tel" placeholder="+91 98450 12345" />
+        </div>
+        <div class="col-md-6">
+            <label class="form-label" asp-for="MobilePhone"></label>
+            <input class="form-control" asp-for="MobilePhone" type="tel" />
+        </div>
+        <div class="col-md-12">
+            <label class="form-label" asp-for="LinkedInUrl"></label>
+            <input class="form-control" asp-for="LinkedInUrl" placeholder="https://www.linkedin.com/in/name" />
+            <span class="text-danger small" asp-validation-for="LinkedInUrl"></span>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label" asp-for="City"></label>
+            <input class="form-control" asp-for="City" />
+        </div>
+        <div class="col-md-6">
+            <label class="form-label" asp-for="Country"></label>
+            <input class="form-control" asp-for="Country" />
+        </div>
+        <div class="col-md-6">
+            <label class="form-label" asp-for="LeadSource"></label>
+            <input class="form-control" asp-for="LeadSource" placeholder="Web form" />
+        </div>
+        <div class="col-md-6">
+            <label class="form-label" for="OwnerId">Owner</label>
+            <select class="form-select" id="OwnerId" name="OwnerId">
+                @foreach (var o in owners)
+                {
+                    <option value="@o.Value" selected="@o.Selected">@o.Text</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-6">
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="DoNotCall" name="DoNotCall" value="true" checked="@f.DoNotCall" />
+                <label class="form-check-label" for="DoNotCall">Do not call</label>
+            </div>
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="EmailOptOut" name="EmailOptOut" value="true" checked="@f.EmailOptOut" />
+                <label class="form-check-label" for="EmailOptOut">Email opt out</label>
+            </div>
+        </div>
+    </div>
+    <div class="ch-actions mt-4">
+        <button type="submit" class="btn btn-primary">Save</button>
+        <a class="btn btn-outline-primary" href="@(isNew ? $"/{ctl}" : $"/{ctl}/Details/{f.Id}")">Cancel</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

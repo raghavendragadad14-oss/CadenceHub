@@ -1,24 +1,48 @@
+@model CadenceHub.Web.Controllers.HomeViewModel
 @{
     ViewData["Title"] = "Home";
-    ViewData["ActiveNav"] = "home";
+    var hour = Model.NowLocal.Hour;
 }
 <div class="ch-page-head">
     <div>
-        <h1>Good @(DateTime.Now.Hour < 12 ? "morning" : DateTime.Now.Hour < 17 ? "afternoon" : "evening"), @ViewData["FirstName"]</h1>
-        <p class="text-secondary mb-0">@DateTime.Now.ToString("dddd, d MMMM")</p>
+        <h1>Good @(hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening"), @Model.FirstName</h1>
+        <p class="text-secondary mb-0">@Model.NowLocal.ToString("dddd, d MMMM")</p>
     </div>
-    <a class="btn btn-primary" href="/work-queue">Open work queue</a>
+    @if (Model.FirstTaskId is not null)
+    {
+        <a class="btn btn-primary" href="/work-queue/Step/@Model.FirstTaskId">Start working (@Model.DueNow)</a>
+    }
+    else
+    {
+        <a class="btn btn-primary" href="/work-queue">Open work queue</a>
+    }
 </div>
 
 <div class="ch-metrics">
-    <div class="ch-card"><div class="ch-label">Steps due today</div><div class="ch-metric">0</div></div>
-    <div class="ch-card"><div class="ch-label">Emails sent this week</div><div class="ch-metric">0</div></div>
-    <div class="ch-card"><div class="ch-label">Calls this week</div><div class="ch-metric">0</div></div>
-    <div class="ch-card"><div class="ch-label">Meetings booked</div><div class="ch-metric">0</div></div>
+    <a class="ch-card text-decoration-none" href="/work-queue">
+        <div class="ch-label">Steps due now</div>
+        <div class="ch-metric">@Model.DueNow</div>
+        @if (Model.Overdue > 0) { <div class="ch-overdue small">@Model.Overdue overdue</div> }
+    </a>
+    <div class="ch-card"><div class="ch-label">Emails sent this week</div><div class="ch-metric">@Model.EmailsThisWeek</div></div>
+    <div class="ch-card"><div class="ch-label">Calls this week</div><div class="ch-metric">@Model.CallsThisWeek</div></div>
+    <div class="ch-card"><div class="ch-label">Meetings booked this week</div><div class="ch-metric">@Model.MeetingsThisWeek</div></div>
 </div>
 
-<div class="ch-card ch-empty mt-4">
-    <h2 class="h5">Start by adding prospects</h2>
-    <p class="text-secondary">Import leads from a CSV or Excel file, then add them to a cadence. These numbers fill in as your team works.</p>
-    <a class="btn btn-outline-primary" href="/leads">Go to leads</a>
-</div>
+@if (Model.ProspectCount == 0)
+{
+    <div class="ch-card ch-empty mt-4">
+        <h2 class="h5">Start by adding prospects</h2>
+        <p class="text-secondary">Import leads from a CSV or Excel file, then add them to a cadence. These numbers fill in as your team works.</p>
+        <a class="btn btn-primary" href="/Imports/New">Import prospects</a>
+        <a class="btn btn-outline-primary" href="/Leads/Create">Add a lead</a>
+    </div>
+}
+else if (Model.ActiveCadences == 0)
+{
+    <div class="ch-card ch-empty mt-4">
+        <h2 class="h5">Next: build a cadence</h2>
+        <p class="text-secondary">A cadence is a planned series of emails, calls and LinkedIn touches. Activate one, then add prospects to it.</p>
+        <a class="btn btn-primary" href="/Cadences">Go to cadences</a>
+    </div>
+}

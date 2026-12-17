@@ -1,0 +1,58 @@
+@using CadenceHub.Core.Security
+@model List<CadenceHub.Web.Controllers.TemplateRow>
+@{
+    ViewData["Title"] = "Templates";
+    var kind = (TemplateKind)ViewData["Kind"]!;
+    var counts = (Dictionary<TemplateKind, int>)ViewData["Counts"]!;
+    var canEdit = User.IsInRole(Roles.Admin) || User.IsInRole(Roles.CadenceCreator);
+}
+<div class="ch-page-head">
+    <div><div class="ch-crumb">Templates</div><h1>Templates</h1></div>
+    @if (canEdit)
+    {
+        <a class="btn btn-primary" href="/Templates/Create?kind=@kind">New @kind.Label().ToLowerInvariant()</a>
+    }
+</div>
+<nav class="ch-tabs mb-3" aria-label="Template types">
+    @foreach (var k in Enum.GetValues<TemplateKind>())
+    {
+        <a class="@(k == kind ? "active" : "")" href="/Templates?kind=@k" aria-current="@(k == kind ? "page" : null)">@k.Label()s (@counts.GetValueOrDefault(k))</a>
+    }
+</nav>
+<form method="get" class="ch-toolbar">
+    <input type="hidden" name="kind" value="@kind" />
+    <label class="visually-hidden" for="tq">Search templates</label>
+    <input id="tq" name="q" value="@ViewData["Q"]" class="form-control ch-grow" placeholder="Search by name, subject or folder" />
+    <button type="submit" class="btn btn-outline-primary">Search</button>
+</form>
+<section class="ch-card ch-card-flush">
+    <table class="ch-table">
+        <thead>
+            <tr>
+                <th scope="col" style="width:28%">Name</th>
+                <th scope="col" style="width:28%">@(kind == TemplateKind.Email ? "Subject" : "")</th>
+                <th scope="col" style="width:12%">Folder</th>
+                <th scope="col" style="width:10%">Used in</th>
+                <th scope="col" style="width:12%">Owner</th>
+                <th scope="col" style="width:10%">Updated</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Count == 0)
+            {
+                <tr><td colspan="6" class="ch-empty-row">No @kind.Label().ToLowerInvariant()s yet.@if (canEdit) { <text> <a href="/Templates/Create?kind=@kind">Create one</a>.</text> }</td></tr>
+            }
+            @foreach (var t in Model)
+            {
+                <tr>
+                    <th scope="row"><a href="/Templates/Details/@t.Id">@t.Name</a>@if (!t.IsActive) { <span class="ch-chip ch-chip-grey ms-1">Inactive</span> }</th>
+                    <td>@t.Subject</td>
+                    <td>@t.Folder</td>
+                    <td>@(t.UsedBySteps == 0 ? "None" : t.UsedBySteps == 1 ? "1 step" : $"{t.UsedBySteps} steps")</td>
+                    <td>@t.OwnerName</td>
+                    <td>@t.UpdatedLocal.ToString("d MMM")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</section>

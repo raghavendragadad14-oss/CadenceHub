@@ -1,0 +1,48 @@
+@model AccountForm
+@{
+    var isNew = Model.Id is null;
+    ViewData["Title"] = isNew ? "New account" : "Edit account";
+    var owners = (List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewData["Owners"]!;
+}
+<div class="ch-page-head">
+    <div><div class="ch-crumb"><a href="/Accounts">Accounts</a> › @(isNew ? "New" : "Edit")</div><h1>@ViewData["Title"]</h1></div>
+</div>
+<form method="post" asp-action="@(isNew ? "Create" : "Edit")" asp-route-id="@Model.Id" class="ch-card" style="max-width:900px">
+    <div class="row g-3">
+        <div class="col-md-6">
+            <label class="form-label" asp-for="Name"></label>
+            <input class="form-control" asp-for="Name" />
+            <span class="text-danger small" asp-validation-for="Name"></span>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label" asp-for="Website"></label>
+            <input class="form-control" asp-for="Website" placeholder="https://company.com" />
+            <span class="text-danger small" asp-validation-for="Website"></span>
+        </div>
+        <div class="col-md-6"><label class="form-label" asp-for="Industry"></label><input class="form-control" asp-for="Industry" /></div>
+        <div class="col-md-6"><label class="form-label" asp-for="Phone"></label><input class="form-control" asp-for="Phone" type="tel" /></div>
+        <div class="col-md-6"><label class="form-label" asp-for="City"></label><input class="form-control" asp-for="City" /></div>
+        <div class="col-md-6"><label class="form-label" asp-for="Country"></label><input class="form-control" asp-for="Country" /></div>
+        <div class="col-md-6">
+            <label class="form-label" asp-for="Employees"></label>
+            <input class="form-control" asp-for="Employees" type="number" min="0" />
+            <span class="text-danger small" asp-validation-for="Employees"></span>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label" for="OwnerId">Owner</label>
+            <select class="form-select" id="OwnerId" name="OwnerId">
+                @foreach (var o in owners)
+                {
+                    <option value="@o.Value" selected="@o.Selected">@o.Text</option>
+                }
+            </select>
+        </div>
+    </div>
+    <div class="ch-actions mt-4">
+        <button type="submit" class="btn btn-primary">Save</button>
+        <a class="btn btn-outline-primary" href="@(isNew ? "/Accounts" : $"/Accounts/Details/{Model.Id}")">Cancel</a>
+    </div>
+</form>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,99 @@
+@using CadenceHub.Infrastructure.Imports
+@model ImportMapViewModel
+@{
+    ViewData["Title"] = "Match columns";
+    var job = Model.Job;
+}
+<div class="ch-page-head">
+    <div><div class="ch-crumb"><a href="/Imports">Imports</a> › @job.FileName</div><h1>2. Match columns and choose options</h1></div>
+    <span class="ch-chip">@job.TotalRows.ToString("N0") rows</span>
+</div>
+
+<form method="post" asp-action="Map" asp-route-id="@job.Id" class="d-flex flex-column gap-3">
+    <section class="ch-card">
+        <h2>Import as</h2>
+        <div class="d-flex gap-4 flex-wrap">
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="Target" id="t-lead" value="Lead" checked="@(job.Target == ImportTarget.Lead)" />
+                <label class="form-check-label" for="t-lead">Leads (Company is required)</label>
+            </div>
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="Target" id="t-contact" value="Contact" checked="@(job.Target == ImportTarget.Contact)" />
+                <label class="form-check-label" for="t-contact">Contacts (Company creates or links an account)</label>
+            </div>
+        </div>
+    </section>
+
+    <section class="ch-card ch-card-flush">
+        <h2>Columns in your file</h2>
+        <p class="ch-sub px-3 mb-2">We matched columns by their names. Change any that are wrong, or choose "Don't import" to skip a column.</p>
+        <table class="ch-table">
+            <thead><tr><th scope="col" style="width:28%">Column in file</th><th scope="col" style="width:40%">Sample values</th><th scope="col" style="width:32%">Import into</th></tr></thead>
+            <tbody>
+                @for (var i = 0; i < Model.Headers.Count; i++)
+                {
+                    var header = Model.Headers[i];
+                    var chosen = Model.Mapping.GetValueOrDefault(header) ?? "";
+                    <tr>
+                        <th scope="row">@header</th>
+                        <td class="ch-sub">@string.Join(" · ", Model.SampleRows.Select(r => i < r.Length ? r[i] : "").Where(v => v.Length > 0).Take(3))</td>
+                        <td>
+                            <label class="visually-hidden" for="field-@i">Field for @header</label>
+                            <select id="field-@i" name="Fields[@i]" class="form-select">
+                                <option value="" selected="@(chosen == "")">Don't import</option>
+                                @foreach (var f in ImportFields.All)
+                                {
+                                    <option value="@f.Key" selected="@(chosen == f.Key)">@f.Label@(f.RequiredForLead || f.RequiredForContact ? " *" : "")</option>
+                                }
+                            </select>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <p class="ch-sub px-3 py-2 mb-0">* Last name is always required. Company is required for leads.</p>
+    </section>
+
+    <section class="ch-card">
+        <h2>Options</h2>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label" for="dup">When the email already exists</label>
+                <select class="form-select" id="dup" name="DuplicateHandling">
+                    <option value="Skip" selected="@(job.DuplicateHandling == DuplicateHandling.Skip)">Skip the row (keep the existing record)</option>
+                    <option value="Update" selected="@(job.DuplicateHandling == DuplicateHandling.Update)">Update the existing record with filled-in values</option>
+                    <option value="CreateAnyway" selected="@(job.DuplicateHandling == DuplicateHandling.CreateAnyway)">Create a new record anyway</option>
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="owner">Owner of the imported records</label>
+                <select class="form-select" id="owner" name="OwnerId">
+                    @foreach (var o in Model.Owners)
+                    {
+                        <option value="@o.Value" selected="@o.Selected">@o.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="source">Lead source for rows without one</label>
+                <input class="form-control" id="source" name="LeadSource" value="@job.LeadSource" maxlength="100" placeholder="Trade show Dec 2026" />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="cadence">Add everyone to a cadence</label>
+                <select class="form-select" id="cadence" name="CadenceId">
+                    <option value="">No, just import</option>
+                    @foreach (var c in Model.Cadences)
+                    {
+                        <option value="@c.Value" selected="@(c.Value == job.CadenceId?.ToString())">@c.Text</option>
+                    }
+                </select>
+                <div class="ch-sub mt-1">The owner above works the cadence steps.</div>
+            </div>
+        </div>
+    </section>
+
+    <div class="ch-actions">
+        <button type="submit" class="btn btn-primary ch-btn-lg">Check the data</button>
+        <a class="btn btn-outline-primary" href="/Imports/New?target=@job.Target">Upload a different file</a>
+    </div>
+</form>

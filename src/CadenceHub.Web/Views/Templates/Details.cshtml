@@ -1,0 +1,68 @@
+@using CadenceHub.Core.Security
+@model Template
+@{
+    ViewData["Title"] = Model.Name;
+    var usedBy = (List<Tuple<Guid, string, int>>)ViewData["UsedBy"]!;
+    var canEdit = User.IsInRole(Roles.Admin) || User.IsInRole(Roles.CadenceCreator);
+}
+<div class="ch-page-head">
+    <div>
+        <div class="ch-crumb"><a href="/Templates?kind=@Model.Kind">Templates</a> › @Model.Kind.Label()</div>
+        <h1>@Model.Name @if (!Model.IsActive) { <span class="ch-chip ch-chip-grey">Inactive</span> }</h1>
+    </div>
+    @if (canEdit)
+    {
+        <div class="ch-actions">
+            <a class="btn btn-primary" href="/Templates/Edit/@Model.Id">Edit</a>
+            <form asp-action="Delete" asp-route-id="@Model.Id" method="post" onsubmit="return confirm('Delete this template?')">
+                <button type="submit" class="btn btn-outline-primary">Delete</button>
+            </form>
+        </div>
+    }
+</div>
+<div class="ch-split">
+    <div class="ch-col-main">
+        <section class="ch-card">
+            <h2>Content</h2>
+            @if (Model.Subject is not null)
+            {
+                <div class="ch-label">Subject</div>
+                <div class="mb-3">@Model.Subject</div>
+            }
+            <div class="ch-label">@(Model.Kind == TemplateKind.CallScript ? "Script" : "Body")</div>
+            <div class="ch-script">@Model.Body</div>
+        </section>
+        <section class="ch-card">
+            <h2>Preview with a sample prospect</h2>
+            @if (Model.Subject is not null)
+            {
+                <div class="ch-label">Subject</div>
+                <div class="mb-3">@ViewData["PreviewSubject"]</div>
+            }
+            <div class="ch-script">@ViewData["PreviewBody"]</div>
+        </section>
+    </div>
+    <aside class="ch-col-side">
+        <section class="ch-card">
+            <h2>About</h2>
+            <div class="ch-fields" style="grid-template-columns:1fr">
+                <div><div class="ch-label">Type</div>@Model.Kind.Label()</div>
+                <div><div class="ch-label">Folder</div>@(Model.Folder ?? "None")</div>
+                <div><div class="ch-label">Owner</div>@ViewData["OwnerName"]</div>
+            </div>
+        </section>
+        <section class="ch-card">
+            <h2>Used in</h2>
+            @if (usedBy.Count == 0)
+            {
+                <p class="ch-sub mb-0">No cadence steps use this yet.</p>
+            }
+            <ul class="mb-0 ps-3">
+                @foreach (var u in usedBy)
+                {
+                    <li><a href="/Cadences/Details/@u.Item1">@u.Item2</a>, step @u.Item3</li>
+                }
+            </ul>
+        </section>
+    </aside>
+</div>

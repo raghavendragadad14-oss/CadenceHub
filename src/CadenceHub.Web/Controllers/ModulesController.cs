@@ -12,12 +12,6 @@ public class ModulesController : Controller
 {
     private static readonly Dictionary<string, ModulePlaceholderViewModel> Modules = new()
     {
-        ["work-queue"] = new("work-queue", "Work queue", "Phase 1", "Your due email, call, LinkedIn and task steps for today."),
-        ["leads"] = new("leads", "Leads", "Phase 1", "Lead list views, record pages and CSV or Excel import."),
-        ["contacts"] = new("contacts", "Contacts", "Phase 1", "Contact records with cadence progress and the activity timeline."),
-        ["accounts"] = new("accounts", "Accounts", "Phase 1", "Companies and the contacts that belong to them."),
-        ["cadences"] = new("cadences", "Cadences", "Phase 1", "Build cadences, enrol prospects, pause and remove them."),
-        ["templates"] = new("templates", "Templates", "Phase 1", "Email templates with merge fields, call scripts and LinkedIn notes."),
         ["reports"] = new("reports", "Reports", "Phase 5", "Cadence performance and rep activity."),
         ["settings"] = new("settings", "Settings", "Phase 6", "Users, roles, teams and integrations (Outlook, calling)."),
     };

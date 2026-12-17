@@ -6,11 +6,11 @@
     {
         ("home", "Home", "/"),
         ("work-queue", "Work queue", "/work-queue"),
-        ("leads", "Leads", "/leads"),
-        ("contacts", "Contacts", "/contacts"),
-        ("accounts", "Accounts", "/accounts"),
-        ("cadences", "Cadences", "/cadences"),
-        ("templates", "Templates", "/templates"),
+        ("leads", "Leads", "/Leads"),
+        ("contacts", "Contacts", "/Contacts"),
+        ("accounts", "Accounts", "/Accounts"),
+        ("cadences", "Cadences", "/Cadences"),
+        ("templates", "Templates", "/Templates"),
         ("reports", "Reports", "/reports"),
     };
     var displayName = User.FindFirst(AppClaimsPrincipalFactory.FullNameClaim)?.Value ?? User.Identity?.Name ?? "";
@@ -31,9 +31,9 @@
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M13 3L4 14h7l-1 7 9-11h-7l1-7z" /></svg>
             CadenceHub
         </a>
-        <form class="ch-search" role="search" method="get" action="/">
+        <form class="ch-search" role="search" method="get" action="/Search">
             <label for="global-search" class="visually-hidden">Search</label>
-            <input id="global-search" name="q" type="search" placeholder="Search leads, contacts, accounts, cadences" />
+            <input id="global-search" name="q" type="search" value="@Context.Request.Query["q"]" placeholder="Search leads, contacts, accounts" />
         </form>
         <div class="ch-header-spacer"></div>
         <div class="dropdown">
@@ -63,6 +63,14 @@
         }
     </nav>
     <main class="ch-main">
+        @if (TempData["Success"] is string ok)
+        {
+            <div class="alert alert-success ch-flash" role="status">@ok</div>
+        }
+        @if (TempData["Error"] is string err)
+        {
+            <div class="alert alert-danger ch-flash" role="alert">@err</div>
+        }
         @RenderBody()
     </main>
 

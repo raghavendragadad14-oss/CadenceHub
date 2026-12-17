@@ -1,0 +1,49 @@
+@model ImportStatusViewModel
+@{
+    ViewData["Title"] = "Import status";
+    var job = Model.Job;
+    var running = job.Status is ImportStatus.Queued or ImportStatus.Running;
+    var noun = job.Target == ImportTarget.Lead ? "Leads" : "Contacts";
+}
+@if (running)
+{
+    <meta http-equiv="refresh" content="3" />
+}
+<div class="ch-page-head">
+    <div><div class="ch-crumb"><a href="/Imports">Imports</a> › @job.FileName</div><h1>@(running ? "Importing…" : "Import results")</h1></div>
+    <span class="ch-chip @job.Status.ChipClass()">@job.Status.Label()</span>
+</div>
+
+@if (running)
+{
+    <div class="ch-card ch-info mb-3">The import is running in the background. This page refreshes every few seconds; you can also leave and come back.</div>
+}
+@if (job.Status == ImportStatus.Failed)
+{
+    <div class="alert alert-danger">@job.FailureMessage</div>
+}
+
+<div class="ch-stat-grid mb-3">
+    <div class="ch-card"><div class="ch-label">Rows in file</div><div class="ch-metric">@job.TotalRows.ToString("N0")</div></div>
+    <div class="ch-card"><div class="ch-label">Created</div><div class="ch-metric">@job.CreatedCount.ToString("N0")</div></div>
+    <div class="ch-card"><div class="ch-label">Updated</div><div class="ch-metric">@job.UpdatedCount.ToString("N0")</div></div>
+    <div class="ch-card"><div class="ch-label">Skipped (already exist)</div><div class="ch-metric">@job.SkippedCount.ToString("N0")</div></div>
+    <div class="ch-card"><div class="ch-label">Errors</div><div class="ch-metric @(job.ErrorCount > 0 ? "ch-overdue" : "")">@job.ErrorCount.ToString("N0")</div></div>
+    @if (Model.CadenceName is not null)
+    {
+        <div class="ch-card"><div class="ch-label">Added to @Model.CadenceName</div><div class="ch-metric">@job.EnrolledCount.ToString("N0")</div></div>
+    }
+</div>
+
+<div class="ch-actions">
+    <a class="btn btn-primary" href="/@noun?scope=all">View @noun.ToLowerInvariant()</a>
+    @if (job.ErrorFileName is not null)
+    {
+        <a class="btn btn-outline-primary" href="/Imports/Errors/@job.Id">Download rows not imported</a>
+    }
+    <a class="btn btn-outline-primary" href="/Imports/New?target=@job.Target">Import another file</a>
+</div>
+@if (Model.CadenceName is not null && job.Status == ImportStatus.Completed && job.EnrolledCount < job.CreatedCount + job.UpdatedCount)
+{
+    <p class="ch-sub mt-3">Some prospects weren't added to the cadence because they're already in one.</p>
+}

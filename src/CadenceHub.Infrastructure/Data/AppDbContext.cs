@@ -1,5 +1,6 @@
 using CadenceHub.Core.Abstractions;
 using CadenceHub.Core.Common;
+using CadenceHub.Core.Entities;
 using CadenceHub.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -12,6 +13,17 @@ public class AppDbContext(
     ICurrentUser currentUser)
     : IdentityDbContext<AppUser, AppRole, Guid>(options)
 {
+    public DbSet<Account> Accounts => Set<Account>();
+    public DbSet<Lead> Leads => Set<Lead>();
+    public DbSet<Contact> Contacts => Set<Contact>();
+    public DbSet<Template> Templates => Set<Template>();
+    public DbSet<Cadence> Cadences => Set<Cadence>();
+    public DbSet<CadenceStep> CadenceSteps => Set<CadenceStep>();
+    public DbSet<CadenceEnrollment> CadenceEnrollments => Set<CadenceEnrollment>();
+    public DbSet<StepTask> StepTasks => Set<StepTask>();
+    public DbSet<Activity> Activities => Set<Activity>();
+    public DbSet<ImportJob> ImportJobs => Set<ImportJob>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);

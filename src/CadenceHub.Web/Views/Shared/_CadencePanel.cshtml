@@ -1,0 +1,72 @@
+@model CadencePanelViewModel
+<section class="ch-card" aria-label="Cadence">
+    @if (Model.EnrollmentId is null)
+    {
+        <h2>Cadence</h2>
+        @if (Model.ActiveCadences.Count == 0)
+        {
+            <p class="ch-sub mb-0">No active cadences yet. <a href="/Cadences">Create one</a> to start working this prospect.</p>
+        }
+        else
+        {
+            <form asp-controller="Cadences" asp-action="Enroll" method="post" class="d-flex gap-2 flex-wrap align-items-center">
+                <input type="hidden" name="LeadIds" value="@Model.LeadId" />
+                <input type="hidden" name="ContactIds" value="@Model.ContactId" />
+                <input type="hidden" name="ReturnUrl" value="@Model.ReturnUrl" />
+                <label for="enroll-cadence" class="visually-hidden">Cadence</label>
+                <select id="enroll-cadence" name="CadenceId" class="form-select" style="max-width:320px" required>
+                    @foreach (var c in Model.ActiveCadences)
+                    {
+                        <option value="@c.Value">@c.Text</option>
+                    }
+                </select>
+                <button type="submit" class="btn btn-primary">Add to cadence</button>
+            </form>
+            <p class="ch-sub mt-2 mb-0">Not in a cadence right now.</p>
+        }
+    }
+    else
+    {
+        <div class="d-flex align-items-center gap-2 flex-wrap mb-2">
+            <h2 class="mb-0 flex-grow-1">Cadence · <a href="/Cadences/Details/@Model.CadenceId">@Model.CadenceName</a></h2>
+            <span class="ch-chip @Model.Status!.Value.ChipClass()">@Model.Status.Value.Label()</span>
+            <span class="ch-chip">Step @Model.CurrentStepOrder of @Model.Steps.Count</span>
+        </div>
+        <div class="ch-path mb-3">
+            @foreach (var s in Model.Steps)
+            {
+                var css = s.Order < Model.CurrentStepOrder ? "done" : s.Order == Model.CurrentStepOrder ? "current" : "";
+                <div class="@css" title="Step @s.Order · @s.Type.Label() · @s.Name">@s.Type.Label()@(s.Type == StepType.Wait ? "" : " · " + s.Name)</div>
+            }
+        </div>
+        <div class="ch-actions">
+            @if (Model.OpenTaskId is not null && Model.Status == EnrollmentStatus.Active)
+            {
+                <a class="btn btn-primary" href="/work-queue/Step/@Model.OpenTaskId">Work current step</a>
+            }
+            @if (Model.OpenTaskDueText is not null)
+            {
+                <span class="ch-sub">@Model.OpenTaskDueText</span>
+            }
+            <span class="flex-grow-1"></span>
+            @if (Model.Status == EnrollmentStatus.Active)
+            {
+                <form asp-controller="Cadences" asp-action="PauseEnrollment" method="post">
+                    <input type="hidden" name="id" value="@Model.EnrollmentId" /><input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+                    <button type="submit" class="btn btn-outline-primary">Pause</button>
+                </form>
+            }
+            else
+            {
+                <form asp-controller="Cadences" asp-action="ResumeEnrollment" method="post">
+                    <input type="hidden" name="id" value="@Model.EnrollmentId" /><input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+                    <button type="submit" class="btn btn-outline-primary">Resume</button>
+                </form>
+            }
+            <form asp-controller="Cadences" asp-action="RemoveEnrollment" method="post" onsubmit="return confirm('Remove this prospect from the cadence? Open steps will be cancelled.')">
+                <input type="hidden" name="id" value="@Model.EnrollmentId" /><input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+                <button type="submit" class="btn btn-outline-primary">Remove</button>
+            </form>
+        </div>
+    }
+</section>

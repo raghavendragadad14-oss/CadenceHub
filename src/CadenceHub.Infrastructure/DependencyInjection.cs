@@ -1,5 +1,7 @@
 using CadenceHub.Core.Abstractions;
+using CadenceHub.Infrastructure.Cadences;
 using CadenceHub.Infrastructure.Data;
+using CadenceHub.Infrastructure.Imports;
 using CadenceHub.Infrastructure.Identity;
 using CadenceHub.Infrastructure.Services;
 using Microsoft.AspNetCore.Identity;
@@ -41,6 +43,12 @@ public static class DependencyInjection
             .AddClaimsPrincipalFactory<AppClaimsPrincipalFactory>();
 
         services.AddSingleton<IClock, SystemClock>();
+
+        services.AddScoped<CadenceEngine>();
+        services.AddScoped<WaitStepJob>();
+        services.AddScoped<ImportService>();
+        services.AddScoped<ImportJobRunner>();
+        services.Configure<ImportOptions>(configuration.GetSection("Imports"));
 
         return services;
     }

@@ -1,0 +1,78 @@
+@model (string Prefix, StepView? Step, Dictionary<TemplateKind, List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>> Templates, bool TypeLocked)
+@{
+    var p = Model.Prefix;
+    var s = Model.Step;
+    var type = s?.Type ?? StepType.Email;
+    var emailT = Model.Templates.GetValueOrDefault(TemplateKind.Email) ?? [];
+    var callT = Model.Templates.GetValueOrDefault(TemplateKind.CallScript) ?? [];
+    var liT = Model.Templates.GetValueOrDefault(TemplateKind.LinkedInNote) ?? [];
+    string Sel(Guid? id, string value) => id?.ToString() == value ? "selected" : "";
+}
+<div class="row g-3 ch-step-fields" data-type="@type">
+    <div class="col-md-4">
+        <label class="form-label" for="@p-type">Step type</label>
+        @if (Model.TypeLocked)
+        {
+            <input type="hidden" name="Type" value="@type" />
+            <input class="form-control" id="@p-type" value="@type.Label()" disabled />
+        }
+        else
+        {
+            <select class="form-select ch-type" id="@p-type" name="Type">
+                @foreach (var t in Enum.GetValues<StepType>())
+                {
+                    <option value="@t" selected="@(t == type)">@t.Label()</option>
+                }
+            </select>
+        }
+    </div>
+    <div class="col-md-4">
+        <label class="form-label" for="@p-delay"><span class="ch-for-wait">Wait for (business days)</span><span class="ch-not-wait">Due after (business days)</span></label>
+        <input class="form-control" id="@p-delay" name="DelayDays" type="number" min="0" max="90" value="@(s?.DelayDays ?? (type == StepType.Wait ? 2 : 0))" />
+    </div>
+    <div class="col-md-4 ch-not-wait">
+        <label class="form-label" for="@p-priority">Priority</label>
+        <select class="form-select" id="@p-priority" name="Priority">
+            <option value="Normal" selected="@(s?.Priority != StepPriority.High)">Normal</option>
+            <option value="High" selected="@(s?.Priority == StepPriority.High)">High</option>
+        </select>
+    </div>
+    <div class="col-md-6 ch-not-wait">
+        <label class="form-label" for="@p-name">Step name <span class="ch-sub">(optional)</span></label>
+        <input class="form-control" id="@p-name" name="Name" value="@s?.Name" maxlength="200" placeholder="Defaults to the template name" />
+    </div>
+    <div class="col-md-6 ch-only ch-only-Email">
+        <label class="form-label" for="@p-et">Email template</label>
+        <select class="form-select" id="@p-et" name="TemplateId" data-kind="Email">
+            @if (emailT.Count == 0) { <option value="">No email templates yet</option> }
+            @foreach (var t in emailT) { <option value="@t.Value" selected="@(Sel(s?.TemplateId, t.Value) != "")">@t.Text</option> }
+        </select>
+    </div>
+    <div class="col-md-6 ch-only ch-only-Call">
+        <label class="form-label" for="@p-ct">Call script <span class="ch-sub">(optional)</span></label>
+        <select class="form-select" id="@p-ct" name="TemplateId" data-kind="Call">
+            <option value="">No script</option>
+            @foreach (var t in callT) { <option value="@t.Value" selected="@(Sel(s?.TemplateId, t.Value) != "")">@t.Text</option> }
+        </select>
+    </div>
+    <div class="col-md-3 ch-only ch-only-LinkedIn">
+        <label class="form-label" for="@p-la">LinkedIn action</label>
+        <select class="form-select" id="@p-la" name="LinkedInAction">
+            @foreach (var a in Enum.GetValues<LinkedInAction>())
+            {
+                <option value="@a" selected="@(a == (s?.LinkedInAction ?? LinkedInAction.ConnectionRequest))">@a.Label()</option>
+            }
+        </select>
+    </div>
+    <div class="col-md-3 ch-only ch-only-LinkedIn">
+        <label class="form-label" for="@p-lt">Note <span class="ch-sub">(optional)</span></label>
+        <select class="form-select" id="@p-lt" name="TemplateId" data-kind="LinkedIn">
+            <option value="">No note</option>
+            @foreach (var t in liT) { <option value="@t.Value" selected="@(Sel(s?.TemplateId, t.Value) != "")">@t.Text</option> }
+        </select>
+    </div>
+    <div class="col-12 ch-not-wait">
+        <label class="form-label" for="@p-ins"><span class="ch-only-inline ch-only-Task">Instructions</span><span class="ch-not-task">Instructions for the rep <span class="ch-sub">(optional)</span></span></label>
+        <textarea class="form-control" id="@p-ins" name="Instructions" rows="2" maxlength="4000">@s?.Instructions</textarea>
+    </div>
+</div>

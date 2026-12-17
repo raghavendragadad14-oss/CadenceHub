@@ -1,7 +1,10 @@
 using CadenceHub.Core.Abstractions;
 using CadenceHub.Infrastructure;
+using CadenceHub.Infrastructure.Cadences;
 using CadenceHub.Infrastructure.Data;
+using CadenceHub.Infrastructure.Imports;
 using CadenceHub.Web.Infrastructure;
+using Hangfire;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Serilog;
@@ -18,6 +21,34 @@ builder.Services.AddInfrastructure(builder.Configuration);
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();
+builder.Services.AddScoped<UserDirectory>();
+builder.Services.AddScoped<RecordPanels>();
+
+// Uploaded import files live under App_Data/imports unless configured otherwise.
+builder.Services.PostConfigure<ImportOptions>(o =>
+{
+    if (!Path.IsPathRooted(o.Folder))
+    {
+        o.Folder = Path.Combine(builder.Environment.ContentRootPath, o.Folder);
+    }
+});
+
+// Background jobs (imports, wait steps). Turn off with Hangfire:Enabled=false, e.g. in tests.
+var hangfireEnabled = builder.Configuration.GetValue("Hangfire:Enabled", true);
+if (hangfireEnabled)
+{
+    builder.Services.AddHangfire(cfg => cfg
+        .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
+        .UseSimpleAssemblyNameTypeSerializer()
+        .UseRecommendedSerializerSettings()
+        .UseSqlServerStorage(builder.Configuration.GetConnectionString("DefaultConnection")));
+    builder.Services.AddHangfireServer();
+    builder.Services.AddScoped<IJobScheduler, HangfireJobScheduler>();
+}
+else
+{
+    builder.Services.AddScoped<IJobScheduler, InlineJobScheduler>();
+}
 
 builder.Services.ConfigureApplicationCookie(options =>
 {
@@ -66,11 +97,16 @@ app.UseAuthorization();
 app.MapStaticAssets().AllowAnonymous();
 app.MapHealthChecks("/health").AllowAnonymous();
 
-// Module pages that are not built yet (Work queue, Leads, ...) share one placeholder controller.
+// Module pages that later phases will build share one placeholder controller.
 app.MapControllerRoute(
     name: "modules",
-    pattern: "{module:regex(^(work-queue|leads|contacts|accounts|cadences|templates|reports|settings)$)}",
+    pattern: "{module:regex(^(reports|settings)$)}",
     defaults: new { controller = "Modules", action = "Index" });
+
+app.MapControllerRoute(
+    name: "work-queue",
+    pattern: "work-queue/{action=Index}/{id?}",
+    defaults: new { controller = "WorkQueue" });
 
 app.MapControllerRoute(
     name: "default",
@@ -78,6 +114,19 @@ app.MapControllerRoute(
     .WithStaticAssets();
 
 await DbSeeder.SeedAsync(app.Services);
+
+if (hangfireEnabled)
+{
+    app.UseHangfireDashboard("/jobs", new DashboardOptions
+    {
+        Authorization = [new HangfireAdminFilter()],
+        DashboardTitle = "CadenceHub background jobs",
+        AppPath = "/",
+    });
+
+    app.Services.GetRequiredService<IRecurringJobManager>()
+        .AddOrUpdate<WaitStepJob>("cadence-wait-steps", j => j.RunAsync(), Cron.Minutely());
+}
 
 app.Run();
 

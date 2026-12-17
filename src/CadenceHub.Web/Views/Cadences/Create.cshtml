@@ -1,0 +1,21 @@
+@model CadenceForm
+@{
+    ViewData["Title"] = "New cadence";
+}
+<div class="ch-page-head">
+    <div><div class="ch-crumb"><a href="/Cadences">Cadences</a> › New</div><h1>New cadence</h1></div>
+</div>
+<form method="post" asp-action="Create" class="ch-card" style="max-width:720px">
+    <label class="form-label" asp-for="Name"></label>
+    <input class="form-control mb-1" asp-for="Name" placeholder="Outbound: new leads, 10 days" />
+    <span class="text-danger small" asp-validation-for="Name"></span>
+    <label class="form-label mt-3" asp-for="Description"></label>
+    <textarea class="form-control" asp-for="Description" rows="3" placeholder="Who it's for and what it aims to do"></textarea>
+    <div class="ch-actions mt-4">
+        <button type="submit" class="btn btn-primary">Create and add steps</button>
+        <a class="btn btn-outline-primary" href="/Cadences">Cancel</a>
+    </div>
+</form>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

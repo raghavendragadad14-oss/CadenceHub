@@ -1,0 +1,85 @@
+@model WorkQueueViewModel
+@{
+    ViewData["Title"] = "Work queue";
+    string Link(string? when = null, StepType? type = null, bool keepType = true)
+    {
+        var w = when ?? Model.When;
+        var t = keepType ? (type ?? Model.Type) : type;
+        var q = $"/work-queue?when={w}";
+        if (t is not null) q += $"&type={t}";
+        if (Model.CadenceId is not null) q += $"&cadence={Model.CadenceId}";
+        return q;
+    }
+    var first = Model.Rows.FirstOrDefault();
+}
+<div class="ch-page-head">
+    <div><div class="ch-crumb">Work queue</div><h1>My work queue</h1></div>
+    @if (first is not null && Model.When == "today")
+    {
+        <a class="btn btn-primary ch-btn-lg" href="/work-queue/Step/@first.TaskId">Start working (@Model.Rows.Count)</a>
+    }
+</div>
+
+<div class="ch-stat-grid mb-3">
+    <div class="ch-card"><div class="ch-label">Overdue</div><div class="ch-metric @(Model.OverdueCount > 0 ? "ch-overdue" : "")">@Model.OverdueCount</div></div>
+    <div class="ch-card"><div class="ch-label">Due today, including overdue</div><div class="ch-metric">@Model.TodayCount</div></div>
+    <div class="ch-card"><div class="ch-label">Coming up</div><div class="ch-metric">@Model.UpcomingCount</div></div>
+</div>
+
+<nav class="ch-tabs mb-3" aria-label="When">
+    <a class="@(Model.When == "today" ? "active" : "")" href="@Link("today", null, false)">Due now (@Model.TodayCount)</a>
+    <a class="@(Model.When == "upcoming" ? "active" : "")" href="@Link("upcoming", null, false)">Coming up (@Model.UpcomingCount)</a>
+</nav>
+
+<form method="get" action="/work-queue" class="ch-toolbar">
+    <input type="hidden" name="when" value="@Model.When" />
+    <div class="d-flex gap-2 flex-wrap ch-grow">
+        <a class="btn btn-sm @(Model.Type is null ? "btn-primary" : "btn-outline-primary")" href="@Link(null, null, false)">All (@Model.TypeCounts.Values.Sum())</a>
+        @foreach (var t in new[] { StepType.Email, StepType.Call, StepType.LinkedIn, StepType.Task })
+        {
+            <a class="btn btn-sm @(Model.Type == t ? "btn-primary" : "btn-outline-primary")" href="@Link(null, t)">@t.Label() (@Model.TypeCounts.GetValueOrDefault(t))</a>
+        }
+    </div>
+    @if (Model.Type is not null)
+    {
+        <input type="hidden" name="type" value="@Model.Type" />
+    }
+    <label class="visually-hidden" for="wq-cadence">Cadence</label>
+    <select id="wq-cadence" name="cadence" class="form-select" style="max-width:260px" onchange="this.form.submit()">
+        <option value="">All cadences</option>
+        @foreach (var c in Model.Cadences)
+        {
+            <option value="@c.Value" selected="@c.Selected">@c.Text</option>
+        }
+    </select>
+    <noscript><button type="submit" class="btn btn-outline-primary">Apply</button></noscript>
+</form>
+
+<section class="ch-card ch-card-flush">
+    <table class="ch-table">
+        <thead><tr><th scope="col" style="width:7%">Type</th><th scope="col" style="width:22%">Prospect</th><th scope="col" style="width:20%">Company</th><th scope="col" style="width:25%">Step</th><th scope="col" style="width:14%">Due</th><th scope="col" style="width:12%"></th></tr></thead>
+        <tbody>
+            @if (Model.Rows.Count == 0)
+            {
+                <tr><td colspan="6" class="ch-empty-row">@(Model.When == "today" ? "Nothing due. Nice work." : "Nothing coming up.") Steps appear here when prospects you work are in an active cadence.</td></tr>
+            }
+            @foreach (var r in Model.Rows)
+            {
+                <tr>
+                    <td><span class="ch-badge @r.Type.BadgeClass()" title="@r.Type.Label()">@r.Type.Badge()</span></td>
+                    <th scope="row">
+                        <a href="/@(r.IsLead ? "Leads" : "Contacts")/Details/@r.ProspectId">@r.ProspectName</a>
+                        @if (r.Title is not null) { <div class="ch-sub fw-normal">@r.Title</div> }
+                    </th>
+                    <td>@r.Company</td>
+                    <td>
+                        @r.StepName @if (r.Priority == StepPriority.High) { <span class="ch-chip ch-chip-red ms-1">High</span> }
+                        <div class="ch-sub">Step @r.StepOrder · <a href="/Cadences/Details/@r.CadenceId">@r.CadenceName</a></div>
+                    </td>
+                    <td class="@(r.IsOverdue ? "ch-overdue" : "")">@(r.IsOverdue ? "Overdue · " : "")@r.DueText</td>
+                    <td><a class="btn btn-sm btn-primary" href="/work-queue/Step/@r.TaskId">Work</a></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</section>

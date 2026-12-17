@@ -16,11 +16,21 @@ public class CadenceHubWebFactory : WebApplicationFactory<Program>
 
     private readonly string _dbName = "cadencehub-tests-" + Guid.NewGuid();
 
+    public string ImportFolder { get; } = Path.Combine(Path.GetTempPath(), "cadencehub-tests", Guid.NewGuid().ToString("N"));
+
+    protected override void Dispose(bool disposing)
+    {
+        base.Dispose(disposing);
+        try { Directory.Delete(ImportFolder, recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+    }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
         builder.UseSetting("Seed:Admin:Email", AdminEmail);
         builder.UseSetting("Seed:Admin:Password", AdminPassword);
+        builder.UseSetting("Hangfire:Enabled", "false");
+        builder.UseSetting("Imports:Folder", ImportFolder);
 
         builder.ConfigureServices(services =>
         {

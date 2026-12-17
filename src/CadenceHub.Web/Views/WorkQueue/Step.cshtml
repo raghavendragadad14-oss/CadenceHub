@@ -1,0 +1,220 @@
+@model WorkStepViewModel
+@{
+    var p = Model.Prospect;
+    var step = Model.Step;
+    var type = Model.Task.Type;
+    ViewData["Title"] = $"{type.Label()}: {p.FullName}";
+    var ctl = Model.IsLead ? "Leads" : "Contacts";
+    var phone = p.Phone ?? p.MobilePhone;
+    var initials = string.Concat(new[] { p.FirstName, p.LastName }.Where(n => !string.IsNullOrWhiteSpace(n)).Select(n => char.ToUpperInvariant(n![0])));
+    var mailto = p.Email is null ? null
+        : $"mailto:{p.Email}?subject={Uri.EscapeDataString(Model.Subject ?? "")}&body={Uri.EscapeDataString(Model.Body ?? "")}";
+}
+<div class="d-flex flex-column gap-3">
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+        <a href="/work-queue" class="ch-sub">‹ Work queue</a>
+        <span class="flex-grow-1"></span>
+        @if (Model.QueuePosition > 0)
+        {
+            <span class="ch-sub">@Model.QueuePosition of @Model.QueueTotal due now</span>
+        }
+        @if (Model.NextTaskId is not null)
+        {
+            <a class="btn btn-sm btn-outline-primary" href="/work-queue/Step/@Model.NextTaskId">Next ›</a>
+        }
+    </div>
+
+    <section class="ch-card ch-record-head">
+        <div class="ch-record-icon" aria-hidden="true">@initials</div>
+        <div class="ch-record-title">
+            <div class="ch-crumb">@Model.CadenceName · step @Model.Task.StepOrder of @Model.StepCount</div>
+            <h1><a href="/@ctl/Details/@p.Id">@p.FullName</a></h1>
+            <div class="ch-sub" style="font-size:14px">
+                @p.Title@(p.Title is not null && Model.Company is not null ? " · " : "")@Model.Company@(p.City is not null ? " · " + p.City : "")
+            </div>
+        </div>
+        <div class="text-end">
+            <span class="ch-badge @type.BadgeClass()" aria-hidden="true">@type.Badge()</span>
+            <div class="mt-1 @(Model.IsOverdue ? "ch-overdue" : "ch-sub")">@(Model.IsOverdue ? "Overdue · " : "")@Model.DueText</div>
+        </div>
+    </section>
+
+    @if (!Model.CanWork)
+    {
+        <div class="alert alert-warning mb-0">@Model.BlockedReason</div>
+    }
+
+    <div class="ch-split">
+        <div class="ch-col-main">
+            <section class="ch-card">
+                <h2>@type.Label(): @step.Name @if (step.Priority == StepPriority.High) { <span class="ch-chip ch-chip-red">High priority</span> }</h2>
+                @if (step.Instructions is not null)
+                {
+                    <div class="ch-note-box mb-3">@step.Instructions</div>
+                }
+                @if (Model.UnknownFields.Count > 0)
+                {
+                    <div class="alert alert-warning py-2">The template has merge fields we couldn't fill: @string.Join(", ", Model.UnknownFields.Select(f => "{" + f + "}")). Fix them before sending.</div>
+                }
+
+                @switch (type)
+                {
+                    case StepType.Email:
+                        @if (p.EmailOptOut)
+                        {
+                            <div class="alert alert-danger py-2">@p.FullName has opted out of email. Skip this step.</div>
+                        }
+                        else if (p.Email is null)
+                        {
+                            <div class="alert alert-warning py-2">No email address on file. <a href="/@ctl/Edit/@p.Id">Add one</a> or skip this step.</div>
+                        }
+                        <form method="post" asp-action="Complete" asp-route-id="@Model.Task.Id" id="email-form">
+                            <input type="hidden" name="next" value="@Model.NextTaskId" />
+                            <input type="hidden" name="outcome" value="Sent" />
+                            <div class="ch-label">To</div>
+                            <div class="mb-2">@(p.Email ?? "No email")</div>
+                            <label class="ch-label" for="em-subject">Subject</label>
+                            <input class="form-control mb-2" id="em-subject" name="subject" value="@Model.Subject" maxlength="300" />
+                            <label class="ch-label" for="em-body">Message</label>
+                            <textarea class="form-control mb-2" id="em-body" name="body" rows="12">@Model.Body</textarea>
+                            <div class="ch-info ch-card mb-3">Sending from Outlook comes in phase 2. For now, open the email in your mail app, send it, then mark it as sent here.</div>
+                            <div class="ch-actions">
+                                @if (mailto is not null && !p.EmailOptOut)
+                                {
+                                    <a class="btn btn-outline-primary" id="mailto" href="@mailto">Open in mail app</a>
+                                }
+                                <button type="submit" class="btn btn-primary" disabled="@(!Model.CanWork)">Mark as sent</button>
+                            </div>
+                        </form>
+                        break;
+
+                    case StepType.Call:
+                        @if (p.DoNotCall)
+                        {
+                            <div class="alert alert-danger py-2">@p.FullName is marked Do not call. Skip this step.</div>
+                        }
+                        <div class="d-flex align-items-center gap-3 mb-3 flex-wrap">
+                            @if (phone is not null && !p.DoNotCall)
+                            {
+                                <a class="btn btn-primary ch-btn-lg" href="tel:@phone">Call @phone</a>
+                            }
+                            else if (phone is null)
+                            {
+                                <span class="ch-sub">No phone number on file. <a href="/@ctl/Edit/@p.Id">Add one</a>.</span>
+                            }
+                            @if (p.MobilePhone is not null && p.Phone is not null)
+                            {
+                                <a href="tel:@p.MobilePhone">Mobile @p.MobilePhone</a>
+                            }
+                        </div>
+                        @if (Model.Body is not null)
+                        {
+                            <div class="ch-label">Call script</div>
+                            <div class="ch-script mb-3">@Model.Body</div>
+                        }
+                        <form method="post" asp-action="Complete" asp-route-id="@Model.Task.Id">
+                            <input type="hidden" name="next" value="@Model.NextTaskId" />
+                            <fieldset class="mb-2">
+                                <legend class="ch-label">Outcome</legend>
+                                <div class="d-flex gap-3 flex-wrap">
+                                    @foreach (var o in new[] { StepOutcome.Connected, StepOutcome.LeftVoicemail, StepOutcome.NoAnswer, StepOutcome.WrongNumber })
+                                    {
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="radio" name="outcome" id="o-@o" value="@o" checked="@(o == StepOutcome.Connected)" />
+                                            <label class="form-check-label" for="o-@o">@o.Label()</label>
+                                        </div>
+                                    }
+                                </div>
+                            </fieldset>
+                            <label class="ch-label" for="call-notes">Notes</label>
+                            <textarea class="form-control mb-3" id="call-notes" name="notes" rows="4" placeholder="What did you learn? Next steps?"></textarea>
+                            <button type="submit" class="btn btn-primary" disabled="@(!Model.CanWork)">Save call and continue</button>
+                        </form>
+                        break;
+
+                    case StepType.LinkedIn:
+                        <div class="mb-3">
+                            <div class="ch-label">Action</div>
+                            <div class="mb-2">@(step.LinkedInAction?.Label() ?? "LinkedIn")</div>
+                            @if (p.LinkedInUrl is not null)
+                            {
+                                <a class="btn btn-primary" href="@p.LinkedInUrl" target="_blank" rel="noopener noreferrer">Open LinkedIn profile</a>
+                            }
+                            else
+                            {
+                                <span class="ch-sub">No LinkedIn URL on file. <a href="/@ctl/Edit/@p.Id">Add one</a>, or search LinkedIn for @p.FullName.</span>
+                            }
+                        </div>
+                        @if (Model.Body is not null)
+                        {
+                            <label class="ch-label" for="li-note">Note to copy</label>
+                            <textarea class="form-control mb-1" id="li-note" rows="4" readonly>@Model.Body</textarea>
+                            <div class="d-flex align-items-center gap-2 mb-3">
+                                <button type="button" class="btn btn-sm btn-outline-primary" onclick="navigator.clipboard.writeText(document.getElementById('li-note').value).then(() => this.textContent = 'Copied')">Copy note</button>
+                                <span class="ch-sub">@Model.Body.Length of 300 characters</span>
+                            </div>
+                        }
+                        <div class="ch-info ch-card mb-3">LinkedIn has no public API for this, so do the action on LinkedIn yourself, then record it here.</div>
+                        <form method="post" asp-action="Complete" asp-route-id="@Model.Task.Id">
+                            <input type="hidden" name="next" value="@Model.NextTaskId" />
+                            <input type="hidden" name="body" value="@Model.Body" />
+                            <label class="ch-label" for="li-notes">Notes <span class="ch-sub">(optional)</span></label>
+                            <textarea class="form-control mb-3" id="li-notes" name="notes" rows="2"></textarea>
+                            <div class="ch-actions">
+                                <button type="submit" name="outcome" value="Done" class="btn btn-primary" disabled="@(!Model.CanWork)">Done</button>
+                                <button type="submit" name="outcome" value="AlreadyConnected" class="btn btn-outline-primary" disabled="@(!Model.CanWork)">Already connected</button>
+                                <button type="submit" name="outcome" value="NotOnLinkedIn" class="btn btn-outline-primary" disabled="@(!Model.CanWork)">Not on LinkedIn</button>
+                            </div>
+                        </form>
+                        break;
+
+                    default:
+                        <form method="post" asp-action="Complete" asp-route-id="@Model.Task.Id">
+                            <input type="hidden" name="next" value="@Model.NextTaskId" />
+                            <input type="hidden" name="outcome" value="Done" />
+                            <label class="ch-label" for="task-notes">Notes <span class="ch-sub">(optional)</span></label>
+                            <textarea class="form-control mb-3" id="task-notes" name="notes" rows="3"></textarea>
+                            <button type="submit" class="btn btn-primary" disabled="@(!Model.CanWork)">Mark done</button>
+                        </form>
+                        break;
+                }
+            </section>
+
+            @if (Model.CanWork)
+            {
+                <form method="post" asp-action="Skip" asp-route-id="@Model.Task.Id" class="d-flex align-items-center gap-2" onsubmit="return confirm('Skip this step and move the prospect to the next one?')">
+                    <input type="hidden" name="next" value="@Model.NextTaskId" />
+                    <button type="submit" class="btn btn-outline-primary">Skip step</button>
+                    <span class="ch-sub">The prospect moves on to the next step.</span>
+                </form>
+            }
+
+            <section class="ch-card">
+                <h2>Contact details</h2>
+                <div class="ch-fields">
+                    <div><div class="ch-label">Email</div>@(p.Email ?? "None")@(p.EmailOptOut ? " · opted out" : "")</div>
+                    <div><div class="ch-label">Phone</div>@(phone ?? "None")@(p.DoNotCall ? " · do not call" : "")</div>
+                    <div><div class="ch-label">LinkedIn</div>@if (p.LinkedInUrl is not null) { <a href="@p.LinkedInUrl" target="_blank" rel="noopener noreferrer">Profile</a> } else { <span class="ch-sub">None</span> }</div>
+                    <div><div class="ch-label">Location</div>@(string.Join(", ", new[] { p.City, p.Country }.Where(x => x is not null)) is { Length: > 0 } loc ? loc : "None")</div>
+                </div>
+            </section>
+        </div>
+        <div class="ch-col-side">
+            <partial name="_ActivityPanel" model="Model.Activity" />
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Keep the "Open in mail app" link in step with any edits to the subject or message.
+        (function () {
+            const link = document.getElementById('mailto');
+            if (!link) return;
+            const to = link.getAttribute('href').split('?')[0];
+            const s = document.getElementById('em-subject'), b = document.getElementById('em-body');
+            const update = () => link.href = to + '?subject=' + encodeURIComponent(s.value) + '&body=' + encodeURIComponent(b.value);
+            s.addEventListener('input', update); b.addEventListener('input', update);
+        })();
+    </script>
+}

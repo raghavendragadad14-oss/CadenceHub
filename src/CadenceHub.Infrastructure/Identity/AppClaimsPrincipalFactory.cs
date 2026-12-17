@@ -13,12 +13,16 @@ public class AppClaimsPrincipalFactory(
 {
     public const string FullNameClaim = "cadencehub:full_name";
     public const string InitialsClaim = "cadencehub:initials";
+    public const string TimeZoneClaim = "cadencehub:tz";
+    public const string FirstNameClaim = "cadencehub:first_name";
 
     protected override async Task<ClaimsIdentity> GenerateClaimsAsync(AppUser user)
     {
         var identity = await base.GenerateClaimsAsync(user);
         identity.AddClaim(new Claim(FullNameClaim, user.FullName.Length > 0 ? user.FullName : user.Email ?? ""));
         identity.AddClaim(new Claim(InitialsClaim, user.Initials.Length > 0 ? user.Initials : "?"));
+        identity.AddClaim(new Claim(TimeZoneClaim, user.TimeZoneId));
+        identity.AddClaim(new Claim(FirstNameClaim, user.FirstName));
         return identity;
     }
 }

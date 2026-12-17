@@ -1,0 +1,40 @@
+@model List<CadenceRow>
+@{
+    ViewData["Title"] = "Cadences";
+    var show = (string)ViewData["Show"]!;
+    var canManage = (bool)ViewData["CanManage"]!;
+}
+<div class="ch-page-head">
+    <div><div class="ch-crumb">Cadences</div><h1>Cadences</h1></div>
+    @if (canManage)
+    {
+        <a class="btn btn-primary" href="/Cadences/Create">New cadence</a>
+    }
+</div>
+<nav class="ch-tabs mb-3" aria-label="Cadence lists">
+    <a class="@(show != "archived" ? "active" : "")" href="/Cadences">Current</a>
+    <a class="@(show == "archived" ? "active" : "")" href="/Cadences?show=archived">Archived</a>
+</nav>
+<section class="ch-card ch-card-flush">
+    <table class="ch-table">
+        <thead><tr><th scope="col" style="width:32%">Name</th><th scope="col" style="width:12%">Status</th><th scope="col" style="width:10%">Steps</th><th scope="col" style="width:12%">In cadence</th><th scope="col" style="width:12%">Completed</th><th scope="col" style="width:12%">Owner</th><th scope="col" style="width:10%">Updated</th></tr></thead>
+        <tbody>
+            @if (Model.Count == 0)
+            {
+                <tr><td colspan="7" class="ch-empty-row">No cadences here.@if (canManage && show != "archived") { <text> <a href="/Cadences/Create">Create the first one</a>.</text> }</td></tr>
+            }
+            @foreach (var c in Model)
+            {
+                <tr>
+                    <th scope="row"><a href="/Cadences/Details/@c.Id">@c.Name</a></th>
+                    <td><span class="ch-chip @c.Status.ChipClass()">@c.Status.Label()</span></td>
+                    <td>@c.Steps</td>
+                    <td>@c.Active.ToString("N0")</td>
+                    <td>@c.Completed.ToString("N0")</td>
+                    <td>@c.OwnerName</td>
+                    <td>@c.UpdatedLocal.ToString("d MMM")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</section>

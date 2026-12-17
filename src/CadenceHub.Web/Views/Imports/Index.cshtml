@@ -1,0 +1,32 @@
+@model List<ImportJob>
+@{
+    ViewData["Title"] = "Imports";
+    var names = (Dictionary<Guid, UserSummary>)ViewData["Users"]!;
+}
+<div class="ch-page-head">
+    <div><div class="ch-crumb">Imports</div><h1>Past imports</h1></div>
+    <a class="btn btn-primary" href="/Imports/New">New import</a>
+</div>
+<section class="ch-card ch-card-flush">
+    <table class="ch-table">
+        <thead><tr><th scope="col" style="width:30%">File</th><th scope="col" style="width:10%">Type</th><th scope="col" style="width:14%">Status</th><th scope="col" style="width:22%">Results</th><th scope="col" style="width:12%">By</th><th scope="col" style="width:12%">When</th></tr></thead>
+        <tbody>
+            @if (Model.Count == 0)
+            {
+                <tr><td colspan="6" class="ch-empty-row">No imports yet. <a href="/Imports/New">Import a file</a>.</td></tr>
+            }
+            @foreach (var j in Model)
+            {
+                var href = j.Status == ImportStatus.Uploaded ? $"/Imports/Map/{j.Id}" : $"/Imports/Status/{j.Id}";
+                <tr>
+                    <th scope="row"><a href="@href">@j.FileName</a></th>
+                    <td>@(j.Target == ImportTarget.Lead ? "Leads" : "Contacts")</td>
+                    <td><span class="ch-chip @j.Status.ChipClass()">@j.Status.Label()</span></td>
+                    <td class="ch-sub">@j.CreatedCount created · @j.UpdatedCount updated · @j.ErrorCount errors</td>
+                    <td>@(names.GetValueOrDefault(j.CreatedById ?? Guid.Empty)?.Name ?? "")</td>
+                    <td>@User.ToLocal(j.CreatedAtUtc).ToString("d MMM, HH:mm")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</section>

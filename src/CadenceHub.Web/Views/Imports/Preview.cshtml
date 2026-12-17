@@ -1,0 +1,80 @@
+@model ImportPreviewViewModel
+@{
+    ViewData["Title"] = "Preview import";
+    var job = Model.Job;
+    var a = Model.Analysis;
+    var noun = job.Target == ImportTarget.Lead ? "leads" : "contacts";
+    var dupText = job.DuplicateHandling switch
+    {
+        DuplicateHandling.Skip => "skipped",
+        DuplicateHandling.Update => "updated",
+        _ => "created as new records",
+    };
+    var errorRows = a.Rows.Where(r => !r.IsValid).Take(20).ToList();
+}
+<div class="ch-page-head">
+    <div><div class="ch-crumb"><a href="/Imports">Imports</a> › @job.FileName</div><h1>3. Preview</h1></div>
+</div>
+
+<div class="ch-stat-grid mb-3">
+    <div class="ch-card"><div class="ch-label">Rows in file</div><div class="ch-metric">@a.Total.ToString("N0")</div></div>
+    <div class="ch-card"><div class="ch-label">New @noun</div><div class="ch-metric">@a.New.ToString("N0")</div></div>
+    <div class="ch-card"><div class="ch-label">Already exist (by email)</div><div class="ch-metric">@a.Duplicates.ToString("N0")</div><div class="ch-sub">Will be @dupText</div></div>
+    <div class="ch-card"><div class="ch-label">Rows with errors</div><div class="ch-metric @(a.Errors > 0 ? "ch-overdue" : "")">@a.Errors.ToString("N0")</div><div class="ch-sub">Not imported; you get a file of them</div></div>
+</div>
+
+<div class="ch-split">
+    <div class="ch-col-main">
+        @if (errorRows.Count > 0)
+        {
+            <section class="ch-card ch-card-flush">
+                <h2>Rows with errors@(a.Errors > errorRows.Count ? $" (first {errorRows.Count} of {a.Errors})" : "")</h2>
+                <table class="ch-table mt-2">
+                    <thead><tr><th scope="col" style="width:12%">Row</th><th scope="col" style="width:30%">Name</th><th scope="col" style="width:58%">Problem</th></tr></thead>
+                    <tbody>
+                        @foreach (var r in errorRows)
+                        {
+                            <tr>
+                                <th scope="row">@r.RowNumber</th>
+                                <td>@($"{r.Get("FirstName")} {r.Get("LastName")}".Trim())</td>
+                                <td class="ch-overdue">@string.Join("; ", r.Errors)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </section>
+        }
+        else
+        {
+            <section class="ch-card"><h2>No errors found</h2><p class="mb-0 ch-sub">Every row passed the checks.</p></section>
+        }
+    </div>
+    <aside class="ch-col-side">
+        <section class="ch-card">
+            <h2>Summary</h2>
+            <div style="font-size:14px;line-height:1.8">
+                <div>Import as <strong>@noun</strong>, owned by <strong>@Model.OwnerName</strong></div>
+                @if (job.LeadSource is not null)
+                {
+                    <div>Lead source when empty: <strong>@job.LeadSource</strong></div>
+                }
+                <div>Add to cadence: <strong>@(Model.CadenceName ?? "No")</strong></div>
+            </div>
+            <div class="ch-label mt-3 mb-1">Columns imported</div>
+            <ul class="mb-0 ps-3" style="font-size:14px">
+                @foreach (var m in Model.Matches)
+                {
+                    <li>@m.Column → @m.Field</li>
+                }
+            </ul>
+        </section>
+        <form method="post" asp-action="Start" asp-route-id="@job.Id" class="ch-actions">
+            <button type="submit" class="btn btn-primary ch-btn-lg" disabled="@(a.New + a.Duplicates == 0)">Import @((a.New + (job.DuplicateHandling == DuplicateHandling.Skip ? 0 : a.Duplicates)).ToString("N0")) @noun</button>
+            <a class="btn btn-outline-primary" href="/Imports/Map/@job.Id">Back to columns</a>
+        </form>
+        @if (a.New + a.Duplicates == 0)
+        {
+            <p class="ch-overdue mb-0">No rows can be imported. Fix the errors in your file and upload it again.</p>
+        }
+    </aside>
+</div>
