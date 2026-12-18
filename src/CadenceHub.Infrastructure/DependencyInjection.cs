@@ -69,6 +69,8 @@ public static class DependencyInjection
         services.AddScoped<IMailProvider, GraphMailProvider>();
         services.AddScoped<IMailProvider, TestMailProvider>();
         services.AddScoped<EmailService>();
+        services.AddSingleton<AppUrl>();
+        services.AddScoped<CadenceHub.Infrastructure.Booking.BookingService>();
         services.AddScoped<EmailJobs>();
 
         // Calling (phase 3). The test provider keeps simulated calls in memory, so it's a singleton.

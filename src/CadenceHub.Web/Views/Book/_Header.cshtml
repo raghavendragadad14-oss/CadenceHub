@@ -1,0 +1,19 @@
+@model PublicBookingViewModel
+@{
+    var initials = string.Concat(Model.OwnerName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(w => char.ToUpperInvariant(w[0])));
+}
+<div class="ch-public-head">
+    <div class="ch-public-avatar" aria-hidden="true">@initials</div>
+    <div>
+        <div class="ch-sub">@Model.OwnerName</div>
+        <h1>@Model.Title</h1>
+        <div class="ch-public-meta">
+            <span>@Model.DurationMinutes minutes</span>
+            @if (Model.Location is not null) { <span>@Model.Location</span> }
+        </div>
+    </div>
+</div>
+@if (Model.Description is not null)
+{
+    <p class="ch-public-desc">@Model.Description</p>
+}

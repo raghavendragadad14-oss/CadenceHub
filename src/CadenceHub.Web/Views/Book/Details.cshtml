@@ -1,0 +1,43 @@
+@model BookingDetailsViewModel
+@{
+    Layout = "_PublicLayout";
+    var p = Model.Page;
+    ViewData["Title"] = $"{p.Title} with {p.OwnerName}";
+    var end = Model.StartLocal.AddMinutes(p.DurationMinutes);
+}
+<partial name="_Header" model="p" />
+
+<div class="ch-public-chosen">
+    <div>
+        <div class="fw-semibold">@Model.StartLocal.ToString("dddd d MMMM yyyy")</div>
+        <div>@Model.StartLocal.ToString("HH:mm")–@end.ToString("HH:mm") <span class="ch-sub">(@p.TimeZoneId.Replace('_', ' '))</span></div>
+    </div>
+    <a href="/book/@p.Slug?day=@Model.StartLocal.ToString("yyyy-MM-dd")&tz=@Uri.EscapeDataString(p.TimeZoneId)">Change time</a>
+</div>
+
+<form method="post" action="/book/@p.Slug" asp-antiforgery="true" class="d-grid gap-3" novalidate>
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div asp-validation-summary="All" class="alert alert-danger mb-0" role="alert"></div>
+    }
+    <input type="hidden" name="StartUtc" value="@Model.Form.StartUtc.ToString("yyyy-MM-ddTHH:mm:ss")Z" />
+    <input type="hidden" name="Tz" value="@p.TimeZoneId" />
+    <div>
+        <label class="form-label" for="bk-name">Your name</label>
+        <input class="form-control" id="bk-name" name="Name" value="@Model.Form.Name" maxlength="200" autocomplete="name" required />
+    </div>
+    <div>
+        <label class="form-label" for="bk-email">Work email</label>
+        <input class="form-control" id="bk-email" name="Email" type="email" value="@Model.Form.Email" maxlength="256" autocomplete="email" required />
+        <div class="ch-sub mt-1">The invite is sent here.</div>
+    </div>
+    <div>
+        <label class="form-label" for="bk-company">Company <span class="ch-sub">(optional)</span></label>
+        <input class="form-control" id="bk-company" name="Company" value="@Model.Form.Company" maxlength="200" autocomplete="organization" />
+    </div>
+    <div>
+        <label class="form-label" for="bk-notes">Anything you'd like to cover? <span class="ch-sub">(optional)</span></label>
+        <textarea class="form-control" id="bk-notes" name="Notes" rows="3" maxlength="2000">@Model.Form.Notes</textarea>
+    </div>
+    <button type="submit" class="btn btn-primary btn-lg">Book this time</button>
+</form>

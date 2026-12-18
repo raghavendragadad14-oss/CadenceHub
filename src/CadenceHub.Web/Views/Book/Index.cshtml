@@ -1,0 +1,64 @@
+@model PublicBookingViewModel
+@{
+    Layout = "_PublicLayout";
+    ViewData["Title"] = $"{Model.Title} with {Model.OwnerName}";
+    var zones = CadenceHub.Web.Infrastructure.TimeZones.All.ToList();
+    if (!zones.Any(z => z.Id == Model.TimeZoneId)) zones.Insert(0, (Model.TimeZoneId, Model.TimeZoneId.Replace('_', ' ')));
+}
+<partial name="_Header" model="Model" />
+
+@if (!Model.Open)
+{
+    <div class="alert alert-secondary mb-0" role="status">@Model.ClosedReason</div>
+}
+else if (Model.Days.Count == 0)
+{
+    <div class="alert alert-secondary mb-0" role="status">No free times in the coming weeks. Please check back later.</div>
+}
+else
+{
+    <form method="get" class="ch-public-tz">
+        <label for="tz">Times shown in</label>
+        <select id="tz" name="tz" class="form-select form-select-sm" onchange="this.form.submit()">
+            @foreach (var z in zones)
+            {
+                <option value="@z.Id" selected="@(z.Id == Model.TimeZoneId)">@z.Name</option>
+            }
+        </select>
+        <noscript><button type="submit" class="btn btn-sm btn-outline-primary">Change</button></noscript>
+    </form>
+
+    <h2 class="ch-public-step">Pick a day</h2>
+    <nav class="ch-public-days" aria-label="Days with free times">
+        @foreach (var d in Model.Days)
+        {
+            var current = d.Date == Model.SelectedDay;
+            <a class="ch-public-day @(current ? "active" : "")" aria-current="@(current ? "date" : null)"
+               href="/book/@Model.Slug?day=@d.Date.ToString("yyyy-MM-dd")&tz=@Uri.EscapeDataString(Model.TimeZoneId)">
+                <span class="ch-public-dow">@d.Date.ToString("ddd")</span>
+                <span class="ch-public-date">@d.Date.ToString("d MMM")</span>
+                <span class="ch-public-count">@d.Count @(d.Count == 1 ? "time" : "times")</span>
+            </a>
+        }
+    </nav>
+
+    <h2 class="ch-public-step">Pick a time on @Model.SelectedDay?.ToString("dddd d MMMM")</h2>
+    <div class="ch-public-times">
+        @foreach (var t in Model.Times)
+        {
+            <a class="btn btn-outline-primary" href="/book/@Model.Slug/details?start=@t.StartUtc.ToString("yyyy-MM-ddTHH:mm:ss")Z&tz=@Uri.EscapeDataString(Model.TimeZoneId)">@t.Local.ToString("HH:mm")</a>
+        }
+    </div>
+}
+
+@section Scripts {
+    <script>
+        // First visit: show times in the visitor's own time zone.
+        (function () {
+            const url = new URL(location.href);
+            if (url.searchParams.has('tz')) return;
+            const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+            if (tz && tz !== '@Model.TimeZoneId') { url.searchParams.set('tz', tz); location.replace(url); }
+        })();
+    </script>
+}

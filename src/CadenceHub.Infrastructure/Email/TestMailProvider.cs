@@ -24,5 +24,12 @@ public class TestMailProvider : IMailProvider
     public Task<IReadOnlyList<ReceivedMail>> GetReceivedAsync(MailboxConnection mailbox, DateTime sinceUtc, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<ReceivedMail>>([]);
 
-    public Task CreateEventAsync(MailboxConnection mailbox, OutgoingEvent ev, CancellationToken ct = default) => Task.CompletedTask;
+    public Task<string?> CreateEventAsync(MailboxConnection mailbox, OutgoingEvent ev, CancellationToken ct = default) =>
+        Task.FromResult<string?>("test-event-" + Guid.NewGuid().ToString("N"));
+
+    /// <summary>The test calendar is empty: only meetings booked in CadenceHub take up time.</summary>
+    public Task<IReadOnlyList<BusyTime>> GetBusyAsync(MailboxConnection mailbox, DateTime fromUtc, DateTime toUtc, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<BusyTime>>([]);
+
+    public Task CancelEventAsync(MailboxConnection mailbox, string eventId, string? comment, CancellationToken ct = default) => Task.CompletedTask;
 }

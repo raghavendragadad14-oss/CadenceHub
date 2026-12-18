@@ -32,7 +32,8 @@ public class EmailService(
     CadenceEngine engine,
     IClock clock,
     IOptions<EmailOptions> options,
-    ILogger<EmailService> logger)
+    ILogger<EmailService> logger,
+    AppUrl? appUrl = null)
 {
     private const int ReplyMatchDays = 60;
 
@@ -235,6 +236,13 @@ public class EmailService(
             try
             {
                 var values = await MergeValuesAsync(t.AssignedToId, t.LeadId, t.ContactId, ct);
+                if (MergeFields.FindUnknown(t.Subject, values).Concat(MergeFields.FindUnknown(t.Body, values)).FirstOrDefault() is { } missing)
+                {
+                    // E.g. {Sender.BookingLink} when the rep has no booking page: never send the raw field.
+                    logger.LogWarning("Auto-send skipped for step task {TaskId}: merge field {Field} has no value", t.Id, missing);
+                    continue;
+                }
+
                 await SendToProspectAsync(new EmailSendRequest(
                     t.AssignedToId, t.LeadId, t.ContactId,
                     MergeFields.Render(t.Subject, values), MergeFields.Render(t.Body, values),
@@ -262,8 +270,14 @@ public class EmailService(
             : await db.Contacts.Where(c => c.Id == prospect.Id).Select(c => c.Account != null ? c.Account.Name : null).FirstOrDefaultAsync(ct);
         var sender = await db.Users.AsNoTracking().FirstAsync(u => u.Id == userId, ct);
         var mailbox = await db.MailboxConnections.AsNoTracking().FirstOrDefaultAsync(m => m.UserId == userId, ct);
-        return MergeFields.BuildValues(prospect, company, sender.FirstName, sender.FullName, mailbox?.EmailAddress ?? sender.Email);
+        return MergeFields.BuildValues(prospect, company, sender.FirstName, sender.FullName, mailbox?.EmailAddress ?? sender.Email,
+            await BookingLinkAsync(userId, ct));
     }
+
+    /// <summary>The rep's booking page link, or null when they have no active page.</summary>
+    public async Task<string?> BookingLinkAsync(Guid userId, CancellationToken ct = default) =>
+        await db.BookingPages.AsNoTracking().Where(p => p.OwnerId == userId && p.IsActive).Select(p => p.Slug).FirstOrDefaultAsync(ct)
+            is { } slug ? (appUrl?.Base ?? "") + "/book/" + slug : null;
 
     // ---- Replies and bounces ----
 

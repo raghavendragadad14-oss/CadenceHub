@@ -40,8 +40,8 @@ param microsoftClientId string = ''
 @secure()
 param microsoftClientSecret string = ''
 
-@description('Entra tenant ID, or "organizations" for any work account.')
-param microsoftTenantId string = 'organizations'
+@description('"common" for work and personal Microsoft accounts, "organizations" for work accounts only, or one tenant ID.')
+param microsoftTenantId string = 'common'
 
 @description('Calling: "Twilio", "Test" (simulated, for demos) or "" for off.')
 param telephonyProvider string = ''
@@ -206,6 +206,7 @@ var envVars = concat(
     { name: 'Seed__Admin__Password', secretRef: 'admin-password' }
     { name: 'Seed__Admin__MustChangePassword', value: 'true' }
     { name: 'Imports__Folder', value: '/mnt/data/imports' }
+    { name: 'App__PublicUrl', value: 'https://${appName}.${env.properties.defaultDomain}' }
     { name: 'Microsoft__TenantId', value: microsoftTenantId }
     { name: 'Microsoft__ClientId', value: microsoftClientId }
     { name: 'Telephony__Provider', value: telephonyProvider }

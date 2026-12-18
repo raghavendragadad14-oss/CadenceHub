@@ -65,6 +65,24 @@ public class ApiKeyService(AppDbContext db, IClock clock)
         await db.SaveChangesAsync(ct);
     }
 
+    public const string OutlookAddInKeyName = "Outlook add-in";
+
+    /// <summary>
+    /// A key for the user's own Outlook add-in: acts as them, expires in 180 days, and replaces the
+    /// add-in key they had before (one per user, so reconnecting doesn't pile up keys).
+    /// </summary>
+    public async Task<string> CreateOutlookAddInKeyAsync(Guid userId, CancellationToken ct = default)
+    {
+        var now = clock.UtcNow;
+        foreach (var old in await db.ApiKeys.Where(k => k.ActsAsUserId == userId && k.Name == OutlookAddInKeyName && k.RevokedAtUtc == null).ToListAsync(ct))
+        {
+            old.RevokedAtUtc = now;
+        }
+
+        var (_, secret) = await CreateAsync(OutlookAddInKeyName, ApiKeyAccess.ReadWrite, userId, userId, now.AddDays(180), ct);
+        return secret;
+    }
+
     public static string HashOf(string secret) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(secret))).ToLowerInvariant();
 
     private static string Base64Url(byte[] bytes) => Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');

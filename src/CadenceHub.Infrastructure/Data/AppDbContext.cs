@@ -31,6 +31,8 @@ public class AppDbContext(
     public DbSet<AssignmentRule> AssignmentRules => Set<AssignmentRule>();
     public DbSet<AssignmentCondition> AssignmentConditions => Set<AssignmentCondition>();
     public DbSet<ApiKey> ApiKeys => Set<ApiKey>();
+    public DbSet<BookingPage> BookingPages => Set<BookingPage>();
+    public DbSet<Meeting> Meetings => Set<Meeting>();
 
     /// <summary>Data Protection keys, so encrypted tokens survive restarts and work on every server.</summary>
     public DbSet<DataProtectionKey> DataProtectionKeys { get; set; } = null!;

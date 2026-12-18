@@ -82,7 +82,8 @@ public class WorkQueueController(AppDbContext db, CadenceEngine engine, EmailSer
         var nowLocal = User.ToLocal(nowUtc);
         var dueLocal = User.ToLocal(task.DueAtUtc);
 
-        var values = MergeFields.BuildValues(prospect, company, User.FirstName(), User.FindFirst(CadenceHub.Infrastructure.Identity.AppClaimsPrincipalFactory.FullNameClaim)?.Value ?? User.Identity?.Name ?? "", User.Identity?.Name);
+        var values = MergeFields.BuildValues(prospect, company, User.FirstName(), User.FindFirst(CadenceHub.Infrastructure.Identity.AppClaimsPrincipalFactory.FullNameClaim)?.Value ?? User.Identity?.Name ?? "", User.Identity?.Name,
+            await email.BookingLinkAsync(UserId));
         var template = task.Step!.Template;
         var subject = template?.Subject is null ? null : MergeFields.Render(template.Subject, values);
         var body = template is null ? null : MergeFields.Render(template.Body, values);

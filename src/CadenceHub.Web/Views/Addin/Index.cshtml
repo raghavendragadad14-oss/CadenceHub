@@ -1,0 +1,63 @@
+@{
+    var baseUrl = (string)ViewData["BaseUrl"]!;
+    var https = (bool)ViewData["Https"]!;
+}
+<div class="ch-page-head">
+    <div><div class="ch-crumb"><a href="/Mailbox">My email</a> / Outlook add-in</div><h1>Outlook add-in</h1></div>
+</div>
+
+<div class="ch-split">
+    <div class="ch-col-main">
+        <section class="ch-card">
+            <h2>What it does</h2>
+            <p class="mb-2">A CadenceHub panel beside your emails in Outlook (web, Windows, Mac and Outlook.com):</p>
+            <ul class="mb-0">
+                <li>Shows whether the person is a lead or contact, their cadence, their next step and latest activity.</li>
+                <li>Adds them to a cadence, or adds someone new as a lead, without leaving Outlook.</li>
+                <li>While you write an email, inserts your booking link.</li>
+            </ul>
+        </section>
+
+        <section class="ch-card">
+            <h2>Install it</h2>
+            @if (!https)
+            {
+                <div class="alert alert-warning">
+                    Outlook only loads add-ins from <strong>https</strong> addresses. Open CadenceHub at its https address
+                    (for local testing: <a href="https://localhost:7211/addin">https://localhost:7211/addin</a>) and download the manifest there.
+                </div>
+            }
+            <ol class="ch-steps">
+                <li>
+                    Download the manifest: <a class="btn btn-sm btn-primary ms-1" href="/addin/manifest.xml?download=true">cadencehub-outlook-manifest.xml</a>
+                    <div class="ch-sub">It points Outlook at <code>@baseUrl</code>.</div>
+                </li>
+                <li>
+                    Open <a href="https://aka.ms/olksideload" target="_blank" rel="noopener">aka.ms/olksideload</a>, signed in to your Outlook mailbox.
+                    It opens <em>Add-ins for Outlook</em>.
+                </li>
+                <li>Choose <strong>My add-ins</strong>, then under <strong>Custom add-ins</strong> pick <strong>Add a custom add-in → Add from file</strong>, and choose the manifest.</li>
+                <li>Open any email and pick <strong>CadenceHub</strong> from the <strong>Apps</strong> button (or the ⋯ menu). Press <strong>Connect</strong> once and sign in.</li>
+            </ol>
+            <p class="ch-sub mb-0">
+                For the whole company, a Microsoft 365 admin can deploy the same manifest to everyone from the Microsoft 365 admin center
+                (Settings → Integrated apps → Upload custom apps).
+            </p>
+        </section>
+    </div>
+    <aside class="ch-col-side">
+        <section class="ch-card">
+            <h2>Preview</h2>
+            <p class="ch-sub">The panel as it looks in Outlook, for a sample email address.</p>
+            <form class="d-flex gap-2 mb-2" onsubmit="document.getElementById('addin-preview').src='/addin/taskpane?preview=1&email='+encodeURIComponent(this.email.value)+'&mode='+this.mode.value;return false;">
+                <input class="form-control form-control-sm" name="email" type="email" placeholder="someone@company.com" aria-label="Email to preview" required />
+                <select class="form-select form-select-sm" name="mode" aria-label="Reading or writing" style="max-width:110px">
+                    <option value="read">Reading</option>
+                    <option value="compose">Writing</option>
+                </select>
+                <button class="btn btn-sm btn-outline-primary" type="submit">Show</button>
+            </form>
+            <iframe id="addin-preview" class="ch-addin-preview" title="Outlook panel preview" src="/addin/taskpane?preview=1"></iframe>
+        </section>
+    </aside>
+</div>

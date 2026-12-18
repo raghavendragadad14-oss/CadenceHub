@@ -40,6 +40,7 @@ public class TemplatesController(AppDbContext db, UserDirectory users) : AppCont
         ["FirstName"] = "Priya", ["LastName"] = "Sharma", ["FullName"] = "Priya Sharma", ["Company"] = "Nexa Retail",
         ["Title"] = "Procurement Head", ["City"] = "Bengaluru", ["Email"] = "priya.sharma@example.com",
         ["Sender.FirstName"] = "Raghavendra", ["Sender.Name"] = "Raghavendra G", ["Sender.Email"] = "you@company.com",
+        ["Sender.BookingLink"] = "https://your-cadencehub/book/your-name",
     };
 
     public async Task<IActionResult> Index(TemplateKind kind = TemplateKind.Email, string? q = null)

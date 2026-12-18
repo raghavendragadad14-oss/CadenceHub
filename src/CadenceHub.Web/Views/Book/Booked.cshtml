@@ -1,0 +1,41 @@
+@model BookedViewModel
+@{
+    Layout = "_PublicLayout";
+    ViewData["Title"] = $"{Model.Title} with {Model.OwnerName}";
+    var cancelled = Model.Status == MeetingStatus.Cancelled;
+}
+<div class="text-center mb-3">
+    <div class="ch-public-tick @(cancelled ? "ch-public-tick-off" : "")" aria-hidden="true">@(cancelled ? "×" : "✓")</div>
+    <h1 class="h3 mb-1">@(cancelled ? "This meeting is cancelled" : Model.JustBooked ? "You're booked" : "Your meeting")</h1>
+    @if (Model.JustBooked)
+    {
+        <p class="ch-sub mb-0">An invite is on its way to @Model.Email. Keep this page's link to cancel if you need to.</p>
+    }
+</div>
+
+<dl class="ch-public-summary">
+    <dt>What</dt><dd>@Model.Title with @Model.OwnerName</dd>
+    <dt>When</dt><dd>@Model.StartLocal.ToString("dddd d MMMM yyyy, HH:mm")–@Model.EndLocal.ToString("HH:mm") <span class="ch-sub">(@Model.TimeZoneId.Replace('_', ' '))</span></dd>
+    @if (Model.Location is not null) { <dt>Where</dt><dd>@Model.Location</dd> }
+</dl>
+
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
+
+@if (Model.CanCancel)
+{
+    <details class="ch-public-cancel">
+        <summary>Need to cancel?</summary>
+        <form method="post" action="/book/m/@Model.Token/cancel" asp-antiforgery="true" class="d-grid gap-2 mt-2">
+            <label class="form-label mb-0" for="reason">Reason <span class="ch-sub">(optional)</span></label>
+            <textarea class="form-control" id="reason" name="reason" rows="2" maxlength="500"></textarea>
+            <button type="submit" class="btn btn-outline-danger">Cancel the meeting</button>
+        </form>
+    </details>
+}
+else if (cancelled)
+{
+    <p class="text-center mb-0"><a href="/book/@Model.Slug">Pick a new time</a></p>
+}

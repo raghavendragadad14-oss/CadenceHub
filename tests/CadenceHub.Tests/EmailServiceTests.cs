@@ -28,7 +28,28 @@ public sealed class FakeOutlook : IMailProvider
     public Task<IReadOnlyList<ReceivedMail>> GetReceivedAsync(MailboxConnection mailbox, DateTime sinceUtc, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<ReceivedMail>>(Inbox.Where(m => m.ReceivedAtUtc >= sinceUtc).ToList());
 
-    public Task CreateEventAsync(MailboxConnection mailbox, OutgoingEvent ev, CancellationToken ct = default) => Task.CompletedTask;
+    public List<OutgoingEvent> Events { get; } = [];
+    public List<BusyTime> Busy { get; } = [];
+    public List<string> Cancelled { get; } = [];
+
+    public Task<string?> CreateEventAsync(MailboxConnection mailbox, OutgoingEvent ev, CancellationToken ct = default)
+    {
+        if (FailWith is not null) throw FailWith;
+        Events.Add(ev);
+        return Task.FromResult<string?>("event-" + Events.Count);
+    }
+
+    public Task<IReadOnlyList<BusyTime>> GetBusyAsync(MailboxConnection mailbox, DateTime fromUtc, DateTime toUtc, CancellationToken ct = default)
+    {
+        if (FailWith is not null) throw FailWith;
+        return Task.FromResult<IReadOnlyList<BusyTime>>(Busy.Where(b => b.EndUtc > fromUtc && b.StartUtc < toUtc).ToList());
+    }
+
+    public Task CancelEventAsync(MailboxConnection mailbox, string eventId, string? comment, CancellationToken ct = default)
+    {
+        Cancelled.Add(eventId);
+        return Task.CompletedTask;
+    }
 }
 
 sealed class NoHttp : IHttpClientFactory

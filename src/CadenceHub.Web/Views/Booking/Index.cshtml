@@ -1,0 +1,176 @@
+@model BookingIndexViewModel
+@{
+    var f = Model.Form;
+    DayOfWeek[] week = [DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday];
+}
+<div class="ch-page-head">
+    <div><div class="ch-crumb">My booking page</div><h1>My booking page</h1></div>
+</div>
+
+<div class="ch-split">
+    <div class="ch-col-main">
+        <section class="ch-card">
+            <h2>Your link</h2>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <code class="ch-password ch-key-secret" id="booking-link">@Model.Link</code>
+                <button type="button" class="btn btn-sm btn-outline-primary" onclick="navigator.clipboard.writeText(document.getElementById('booking-link').textContent);this.textContent='Copied'">Copy</button>
+                <a class="btn btn-sm btn-outline-primary" href="@Model.Link" target="_blank" rel="noopener">Open</a>
+            </div>
+            <p class="ch-sub mt-2 mb-0">
+                Put it in emails with the merge field <code>{Sender.BookingLink}</code>. When someone books, the meeting goes into your Outlook calendar,
+                they get an invite, it's logged on their timeline, and their cadence ends. New people are added as leads.
+            </p>
+            @switch (Model.Calendar)
+            {
+                case "connected":
+                    <div class="ch-test-result mt-3">Your Outlook calendar is connected: busy times are hidden from the page.</div>
+                    break;
+                case "test":
+                    <div class="ch-test-result mt-3">You're using the test mailbox, so only meetings booked here count as busy, and no invites are sent. Connect Outlook under <a href="/Mailbox">My email</a> for real bookings.</div>
+                    break;
+                case "reconnect":
+                    <div class="alert alert-warning mt-3 mb-0">Your Outlook sign-in has expired, so the page can't offer times. <a href="/Mailbox">Reconnect it</a>.</div>
+                    break;
+                default:
+                    <div class="alert alert-warning mt-3 mb-0">Connect your mailbox under <a href="/Mailbox">My email</a> first. Without your calendar, the page can't offer times.</div>
+                    break;
+            }
+            @if (!Model.IsActive)
+            {
+                <div class="alert alert-secondary mt-2 mb-0">The page is turned off: people who open the link are told you're not taking bookings.</div>
+            }
+        </section>
+
+        <section class="ch-card ch-card-flush">
+            <h2>Coming up</h2>
+            <div class="ch-table-scroll">
+                <table class="ch-table mt-2">
+                    <thead><tr><th scope="col">When</th><th scope="col">With</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+                    <tbody>
+                        @if (Model.Upcoming.Count == 0)
+                        {
+                            <tr><td colspan="4" class="ch-empty-row">Nothing booked yet. Share your link to get started.</td></tr>
+                        }
+                        @foreach (var m in Model.Upcoming)
+                        {
+                            <tr>
+                                <td>@m.StartLocal.ToString("ddd d MMM")<div class="ch-sub">@m.StartLocal.ToString("HH:mm")–@m.EndLocal.ToString("HH:mm")</div></td>
+                                <th scope="row">
+                                    @if (m.ProspectUrl is not null) { <a href="@m.ProspectUrl">@m.Name</a> } else { @m.Name }
+                                    <div class="ch-sub fw-normal">@m.Email@(m.Company is null ? "" : " · " + m.Company)</div>
+                                </th>
+                                <td><span class="ch-chip @(m.Status == MeetingStatus.Booked ? "ch-chip-green" : "")">@(m.Status == MeetingStatus.Booked ? "Booked" : "Cancelled")</span></td>
+                                <td class="text-end">
+                                    @if (m.Status == MeetingStatus.Booked)
+                                    {
+                                        <form asp-action="Cancel" asp-route-id="@m.Id" method="post" onsubmit="return confirm('Cancel the meeting with @m.Name.Replace("'", "")? They get a cancellation email.')">
+                                            <button type="submit" class="btn btn-sm btn-outline-primary">Cancel</button>
+                                        </form>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <aside class="ch-col-side">
+        <section class="ch-card">
+            <h2>Settings</h2>
+            <form asp-action="Index" method="post" class="d-grid gap-3">
+                @if (!ViewData.ModelState.IsValid)
+                {
+                    <div asp-validation-summary="All" class="alert alert-danger mb-0"></div>
+                }
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" role="switch" id="b-active" name="IsActive" value="true" checked="@f.IsActive" />
+                    <input type="hidden" name="IsActive" value="false" />
+                    <label class="form-check-label" for="b-active">Taking bookings</label>
+                </div>
+                <div>
+                    <label class="form-label" for="b-slug">Link</label>
+                    <div class="input-group">
+                        <span class="input-group-text">/book/</span>
+                        <input class="form-control" id="b-slug" name="Slug" value="@f.Slug" maxlength="50" required pattern="[A-Za-z0-9\-]{3,50}" />
+                    </div>
+                </div>
+                <div>
+                    <label class="form-label" for="b-title">Meeting name</label>
+                    <input class="form-control" id="b-title" name="Title" value="@f.Title" maxlength="100" required />
+                </div>
+                <div class="row g-2">
+                    <div class="col-6">
+                        <label class="form-label" for="b-len">Length</label>
+                        <select class="form-select" id="b-len" name="DurationMinutes">
+                            @foreach (var d in CadenceHub.Infrastructure.Booking.BookingService.Durations)
+                            {
+                                <option value="@d" selected="@(d == f.DurationMinutes)">@d minutes</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label" for="b-buffer">Gap between</label>
+                        <select class="form-select" id="b-buffer" name="BufferMinutes">
+                            @foreach (var b in new[] { 0, 5, 10, 15, 30 })
+                            {
+                                <option value="@b" selected="@(b == f.BufferMinutes)">@(b == 0 ? "None" : $"{b} minutes")</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="form-label" for="b-loc">Where</label>
+                    <input class="form-control" id="b-loc" name="Location" value="@f.Location" maxlength="200" placeholder="Microsoft Teams, phone, or an address" />
+                </div>
+                <div>
+                    <label class="form-label" for="b-desc">Description</label>
+                    <textarea class="form-control" id="b-desc" name="Description" rows="2" maxlength="1000" placeholder="What the call is for">@f.Description</textarea>
+                </div>
+                <fieldset>
+                    <legend class="form-label">Days</legend>
+                    <div class="d-flex flex-wrap gap-1">
+                        @foreach (var d in week)
+                        {
+                            <input type="checkbox" class="btn-check" id="day-@d" name="Days" value="@d" checked="@f.Days.Contains(d)" autocomplete="off" />
+                            <label class="btn btn-sm btn-outline-primary" for="day-@d">@d.ToString()[..3]</label>
+                        }
+                    </div>
+                </fieldset>
+                <div class="row g-2">
+                    <div class="col-6">
+                        <label class="form-label" for="b-from">From</label>
+                        <input class="form-control" id="b-from" name="StartTime" type="time" value="@f.StartTime" required />
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label" for="b-to">To</label>
+                        <input class="form-control" id="b-to" name="EndTime" type="time" value="@f.EndTime" required />
+                    </div>
+                    <div class="col-12 ch-sub">In your time zone: @Model.TimeZoneName. Visitors see times in theirs.</div>
+                </div>
+                <div class="row g-2">
+                    <div class="col-6">
+                        <label class="form-label" for="b-notice">Minimum notice</label>
+                        <select class="form-select" id="b-notice" name="MinNoticeHours">
+                            @foreach (var h in new[] { 0, 1, 2, 4, 12, 24, 48 })
+                            {
+                                <option value="@h" selected="@(h == f.MinNoticeHours)">@(h == 0 ? "None" : h == 1 ? "1 hour" : $"{h} hours")</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label" for="b-ahead">Up to</label>
+                        <select class="form-select" id="b-ahead" name="DaysAhead">
+                            @foreach (var a in new[] { 7, 14, 21, 30, 60 })
+                            {
+                                <option value="@a" selected="@(a == f.DaysAhead)">@a days ahead</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary">Save</button>
+            </form>
+        </section>
+    </aside>
+</div>

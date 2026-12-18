@@ -100,6 +100,10 @@ builder.Services.AddRateLimiter(o =>
         ctx.Request.Headers.Authorization.FirstOrDefault() ?? ctx.Request.Headers["X-Api-Key"].FirstOrDefault()
             ?? ctx.Connection.RemoteIpAddress?.ToString() ?? "anonymous",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = builder.Configuration.GetValue("Api:RequestsPerMinute", 120), Window = TimeSpan.FromMinutes(1) }));
+    // Public booking pages: 20 bookings or cancellations per 10 minutes from one address.
+    o.AddPolicy("public-booking", ctx => RateLimitPartition.GetFixedWindowLimiter(
+        ctx.Connection.RemoteIpAddress?.ToString() ?? "anonymous",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(10) }));
 });
 
 builder.Services.AddOpenApi("v1", o => o.ShouldInclude = d => d.RelativePath?.StartsWith("api/", StringComparison.Ordinal) == true);
@@ -133,6 +137,18 @@ app.UseWhen(ctx => !ctx.Request.Path.StartsWithSegments("/api"),
     branch => branch.UseStatusCodePagesWithReExecute("/Home/StatusCode", "?code={0}"));
 app.UseSerilogRequestLogging();
 app.UseHttpsRedirection();
+
+// Links that leave the app (booking links in emails) need its public address; App:PublicUrl wins if set.
+var appUrl = app.Services.GetRequiredService<CadenceHub.Infrastructure.AppUrl>();
+app.Use((ctx, next) =>
+{
+    if (appUrl.Base is null && !ctx.Request.Path.StartsWithSegments("/health"))
+    {
+        appUrl.Observe($"{ctx.Request.Scheme}://{ctx.Request.Host}");
+    }
+
+    return next(ctx);
+});
 app.UseRouting();
 
 app.UseAuthentication();

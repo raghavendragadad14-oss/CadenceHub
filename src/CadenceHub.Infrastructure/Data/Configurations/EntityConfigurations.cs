@@ -275,3 +275,36 @@ public class ApiKeyConfiguration : IEntityTypeConfiguration<ApiKey>
         b.HasIndex(x => x.Hash).IsUnique();
     }
 }
+
+public class BookingPageConfiguration : IEntityTypeConfiguration<BookingPage>
+{
+    public void Configure(EntityTypeBuilder<BookingPage> b)
+    {
+        b.Property(x => x.Slug).HasMaxLength(60).IsRequired();
+        b.Property(x => x.Title).HasMaxLength(100).IsRequired();
+        b.Property(x => x.Description).HasMaxLength(1000);
+        b.Property(x => x.Location).HasMaxLength(200);
+        b.HasIndex(x => x.Slug).IsUnique();
+        b.HasIndex(x => x.OwnerId).IsUnique();
+    }
+}
+
+public class MeetingConfiguration : IEntityTypeConfiguration<Meeting>
+{
+    public void Configure(EntityTypeBuilder<Meeting> b)
+    {
+        b.Property(x => x.Title).HasMaxLength(200).IsRequired();
+        b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.Name).HasMaxLength(200).IsRequired();
+        b.Property(x => x.Email).HasMaxLength(256).IsRequired();
+        b.Property(x => x.Company).HasMaxLength(200);
+        b.Property(x => x.Notes).HasMaxLength(2000);
+        b.Property(x => x.TimeZoneId).HasMaxLength(64);
+        b.Property(x => x.ProviderEventId).HasMaxLength(500);
+        b.Property(x => x.ManageToken).HasMaxLength(64).IsRequired();
+        b.Property(x => x.CancelReason).HasMaxLength(500);
+        b.HasIndex(x => x.ManageToken).IsUnique();
+        b.HasIndex(x => new { x.OwnerId, x.StartUtc });
+        b.HasOne(x => x.BookingPage).WithMany().HasForeignKey(x => x.BookingPageId).OnDelete(DeleteBehavior.Restrict);
+    }
+}

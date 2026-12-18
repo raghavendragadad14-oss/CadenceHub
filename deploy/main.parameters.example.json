@@ -5,6 +5,6 @@
     "appName": { "value": "cadencehub" },
     "adminEmail": { "value": "you@yourcompany.com" },
     "telephonyProvider": { "value": "Test" },
-    "microsoftTenantId": { "value": "organizations" }
+    "microsoftTenantId": { "value": "common" }
   }
 }

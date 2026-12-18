@@ -21,12 +21,14 @@ public static partial class MergeFields
         ("Sender.FirstName", "Your first name"),
         ("Sender.Name", "Your full name"),
         ("Sender.Email", "Your email"),
+        ("Sender.BookingLink", "Your booking page link, where they pick a meeting time"),
     ];
 
     public static Dictionary<string, string> BuildValues(
-        ProspectBase prospect, string? company, string senderFirstName, string senderFullName, string? senderEmail)
+        ProspectBase prospect, string? company, string senderFirstName, string senderFullName, string? senderEmail,
+        string? senderBookingLink = null)
     {
-        return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             ["FirstName"] = prospect.FirstName ?? "",
             ["LastName"] = prospect.LastName,
@@ -39,6 +41,10 @@ public static partial class MergeFields
             ["Sender.Name"] = senderFullName,
             ["Sender.Email"] = senderEmail ?? "",
         };
+
+        // Without a booking page the field stays unknown, so the rep is warned instead of sending an empty link.
+        if (!string.IsNullOrEmpty(senderBookingLink)) values["Sender.BookingLink"] = senderBookingLink;
+        return values;
     }
 
     public static string Render(string? text, IReadOnlyDictionary<string, string> values)

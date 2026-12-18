@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>@ViewData["Title"]</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="ch-public">
+    <main class="ch-public-card">
+        @RenderBody()
+    </main>
+    <footer class="ch-public-foot">Scheduling by CadenceHub</footer>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

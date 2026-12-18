@@ -21,5 +21,15 @@ public static class TimeZones
 
     public static bool IsKnown(string? id) => All.Any(z => z.Id == id);
 
+    /// <summary>
+    /// Maps another name for a listed zone to the listed one, e.g. the browser's old "Asia/Calcutta"
+    /// to "Asia/Kolkata". Unlisted zones come back unchanged.
+    /// </summary>
+    public static string Canonical(string id)
+    {
+        if (IsKnown(id) || !TimeZoneInfo.TryConvertIanaIdToWindowsId(id, out var windowsId)) return id;
+        return All.FirstOrDefault(z => TimeZoneInfo.TryConvertIanaIdToWindowsId(z.Id, out var w) && w == windowsId).Id ?? id;
+    }
+
     public static string Name(string id) => All.FirstOrDefault(z => z.Id == id).Name ?? id;
 }

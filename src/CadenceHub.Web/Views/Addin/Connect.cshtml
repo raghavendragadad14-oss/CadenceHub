@@ -1,0 +1,9 @@
+@{
+    Layout = "_AuthLayout";
+}
+<h1 class="h4">Connect Outlook</h1>
+<p>The CadenceHub panel in Outlook will act as <strong>@User.Identity?.Name</strong>: it can see leads and contacts, add people to cadences and create leads.</p>
+<p class="ch-sub">This replaces any earlier Outlook connection of yours. It lasts 180 days; an admin can see and revoke it under Settings → API access.</p>
+<form method="post" action="/addin/connect" asp-antiforgery="true">
+    <button type="submit" class="btn btn-primary w-100">Connect</button>
+</form>

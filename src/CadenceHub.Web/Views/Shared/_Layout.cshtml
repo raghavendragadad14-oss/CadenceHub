@@ -2,7 +2,7 @@
 @using CadenceHub.Infrastructure.Identity
 @inject CadenceHub.Infrastructure.Calls.CallService CallsSvc
 @{
-    var active = ViewData["ActiveNav"] as string ?? "home";
+    var active = ViewData["ActiveNav"] as string ?? (ViewContext.RouteData.Values["controller"] as string == "Home" ? "home" : "");
     var navItems = new (string Key, string Text, string Href)[]
     {
         ("home", "Home", "/"),
@@ -55,6 +55,7 @@
                 <li><a class="dropdown-item" href="/Account/Profile">My profile</a></li>
                 <li><a class="dropdown-item" href="/Mailbox">My email</a></li>
                 <li><a class="dropdown-item" href="/Calls">My calls</a></li>
+                <li><a class="dropdown-item" href="/Booking">My booking page</a></li>
                 <li>
                     <form asp-controller="Account" asp-action="Logout" method="post">
                         <button type="submit" class="dropdown-item">Sign out</button>

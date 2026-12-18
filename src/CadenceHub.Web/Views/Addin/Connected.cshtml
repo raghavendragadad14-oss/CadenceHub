@@ -1,0 +1,34 @@
+@model string
+@{
+    Layout = "_AuthLayout";
+}
+<h1 class="h4">Connected</h1>
+<p id="status">Finishing… This window closes by itself.</p>
+@section Scripts {
+    <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+    <script>
+        (function () {
+            const key = @Json.Serialize(Model);
+            const done = () => { document.getElementById('status').textContent = 'You can close this window and go back to Outlook.'; };
+            const toOpener = () => {
+                // Outside Outlook (the preview): the panel runs on this same site, so it can read the key from here too.
+                localStorage.setItem('cadencehub.addin.key', key);
+                if (window.opener) {
+                    window.opener.postMessage({ cadencehubKey: key }, location.origin);
+                    setTimeout(() => window.close(), 300);
+                    done();
+                } else {
+                    document.getElementById('status').innerHTML = 'Connected. <a href="/addin">Back to the add-in page</a>';
+                }
+            };
+            if (window.Office && Office.onReady) {
+                Office.onReady(() => {
+                    try { Office.context.ui.messageParent(JSON.stringify({ key: key })); done(); }
+                    catch { toOpener(); }
+                });
+            } else {
+                toOpener();
+            }
+        })();
+    </script>
+}
