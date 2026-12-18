@@ -1,0 +1,15 @@
+**/bin/
+**/obj/
+**/logs/
+**/App_Data/
+**/.vs/
+**/.vscode/
+**/*.user
+**/appsettings.Development.json
+**/secrets.json
+.git/
+mockups/
+tests/
+deploy/
+*.md
+!README.md

@@ -263,3 +263,15 @@ public class AssignmentConditionConfiguration : IEntityTypeConfiguration<Assignm
         b.Property(x => x.Value).HasMaxLength(500);
     }
 }
+
+public class ApiKeyConfiguration : IEntityTypeConfiguration<ApiKey>
+{
+    public void Configure(EntityTypeBuilder<ApiKey> b)
+    {
+        b.Property(x => x.Name).HasMaxLength(100).IsRequired();
+        b.Property(x => x.Prefix).HasMaxLength(20).IsRequired();
+        b.Property(x => x.Hash).HasMaxLength(64).IsRequired();
+        b.Property(x => x.Access).HasConversion<string>().HasMaxLength(20);
+        b.HasIndex(x => x.Hash).IsUnique();
+    }
+}

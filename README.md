@@ -115,3 +115,39 @@ prospects aren't told automatically, so reps should say the call is recorded.
 **India later:** Twilio can't give Indian caller IDs. Exotel and Plivo support the same
 "ring the agent, then bridge" flow, so each is one more `ITelephonyProvider` class
 (`src/CadenceHub.Infrastructure/Calls`).
+
+## Admin (phase 6)
+
+**Settings** (admins only) is the starting point:
+
+- **Users**:
+  - Add people and pick their roles: Rep, Cadence creator or Admin.
+  - New users get a temporary password, shown once, and choose their own when they first sign in.
+  - Reset a password the same way.
+  - Deactivate leavers, optionally handing their open steps, cadence prospects, records and assignment rules to someone else.
+  - Deactivating someone or changing their roles takes effect on their open sessions within a minute.
+- **Assignment rules** and **API access**.
+- **Integrations**: whether Outlook, calling and background jobs are set up.
+
+Everyone can change their name, time zone and password under **My profile** in the account menu.
+
+## API (phase 6)
+
+Other systems, such as a website form or a CRM, can use the REST API at `/api/v1`.
+
+- **Keys.** An admin creates a key under **Settings → API access**. The key is shown once; only its SHA-256 hash is stored. Keys can be read-only or read and write, can expire, and can be revoked at any time.
+- **Authentication.** Send `Authorization: Bearer chk_...` (or `X-Api-Key: chk_...`) with each request.
+- **Limits.** 120 requests a minute per key (`Api:RequestsPerMinute`).
+- **Endpoints:**
+  - leads: list, get, create (optionally assigned by the rules and added to a cadence) and update
+  - contacts: list, get, create and update
+  - cadences, and adding prospects to a cadence
+  - activities: read a timeline, or log a note, call, task or meeting
+  - users
+- **Description.** The OpenAPI file is at `/api/v1/openapi.json`; you need to be signed in, or to send a key. It imports into Postman.
+
+## Deploying (phase 6)
+
+CadenceHub runs as a container. The `Dockerfile` builds it, and `deploy/` has the Azure Container Apps template (`main.bicep`) and a step-by-step guide: [deploy/README-azure.md](deploy/README-azure.md). `.github/workflows/deploy-azure.yml` tests every push and deploys `main`.
+
+In production, all settings come from environment variables, for example `ConnectionStrings__DefaultConnection`, `Microsoft__ClientSecret` and `Twilio__AuthToken`.

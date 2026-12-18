@@ -1,0 +1,35 @@
+@model DeactivateViewModel
+@{
+    ViewData["Title"] = "Deactivate " + Model.User.FullName;
+    var hasWork = Model.OpenSteps + Model.LiveEnrollments + Model.Leads + Model.Contacts + Model.Accounts > 0;
+}
+<div class="ch-page-head">
+    <div><div class="ch-crumb"><a href="/settings">Settings</a> / <a asp-action="Index">Users</a></div><h1>Deactivate @Model.User.FullName</h1></div>
+</div>
+<form asp-action="Deactivate" asp-route-id="@Model.User.Id" method="post" class="ch-form-narrow">
+    <section class="ch-card">
+        <p>@Model.User.FullName won't be able to sign in. Their emails, calls and history stay as they are, and you can reactivate them later.</p>
+        @if (hasWork)
+        {
+            <h2>Their work</h2>
+            <ul>
+                <li>@Model.OpenSteps open cadence steps</li>
+                <li>@Model.LiveEnrollments prospects in cadences they work</li>
+                <li>@Model.Leads leads, @Model.Contacts contacts and @Model.Accounts accounts they own</li>
+            </ul>
+            <label class="form-label" for="reassignTo">Give it to</label>
+            <select class="form-select" id="reassignTo" name="reassignTo" style="max-width:360px">
+                <option value="">Nobody: leave it with them</option>
+                @foreach (var (id, name) in Model.Others)
+                {
+                    <option value="@id">@name</option>
+                }
+            </select>
+            <div class="ch-sub mt-1">Moves open steps, live cadence prospects, owned records and their assignment rules. Finished history stays with them.</div>
+        }
+    </section>
+    <div class="ch-actions">
+        <button type="submit" class="btn btn-danger">Deactivate</button>
+        <a class="btn btn-outline-primary" asp-action="Index">Cancel</a>
+    </div>
+</form>

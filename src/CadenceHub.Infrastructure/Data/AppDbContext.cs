@@ -30,6 +30,7 @@ public class AppDbContext(
     public DbSet<StepBranch> StepBranches => Set<StepBranch>();
     public DbSet<AssignmentRule> AssignmentRules => Set<AssignmentRule>();
     public DbSet<AssignmentCondition> AssignmentConditions => Set<AssignmentCondition>();
+    public DbSet<ApiKey> ApiKeys => Set<ApiKey>();
 
     /// <summary>Data Protection keys, so encrypted tokens survive restarts and work on every server.</summary>
     public DbSet<DataProtectionKey> DataProtectionKeys { get; set; } = null!;

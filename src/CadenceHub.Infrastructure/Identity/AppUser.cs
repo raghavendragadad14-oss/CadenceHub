@@ -17,6 +17,11 @@ public class AppUser : IdentityUser<Guid>
 
     public DateTime CreatedAtUtc { get; set; }
 
+    /// <summary>Set when an admin creates the user or resets their password: they must pick their own at next sign-in.</summary>
+    public bool MustChangePassword { get; set; }
+
+    public DateTime? LastSignInAtUtc { get; set; }
+
     public string FullName => $"{FirstName} {LastName}".Trim();
 
     public string Initials =>

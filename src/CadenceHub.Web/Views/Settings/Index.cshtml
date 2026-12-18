@@ -1,0 +1,84 @@
+@model SettingsViewModel
+@{
+    ViewData["Title"] = "Settings";
+    string Status(bool ok, string good, string bad) => ok ? good : bad;
+}
+<div class="ch-page-head">
+    <div><div class="ch-crumb">Settings</div><h1>Settings</h1></div>
+</div>
+
+<h2 class="ch-section-title">People and rules</h2>
+<div class="ch-settings-grid mb-4">
+    <a class="ch-card ch-setting" href="/Users">
+        <div class="ch-setting-title">Users</div>
+        <div class="ch-sub">Add people, set roles, reset passwords, deactivate leavers.</div>
+        <div class="ch-setting-meta">@Model.ActiveUsers active@(Model.InactiveUsers > 0 ? $" · {Model.InactiveUsers} deactivated" : "")</div>
+    </a>
+    <a class="ch-card ch-setting" href="/AssignmentRules">
+        <div class="ch-setting-title">Assignment rules</div>
+        <div class="ch-sub">Who gets new leads, and which cadence they start.</div>
+        <div class="ch-setting-meta">@(Model.ActiveRules == 0 ? "No rules on" : $"{Model.ActiveRules} rule{(Model.ActiveRules == 1 ? "" : "s")} on")</div>
+    </a>
+    <a class="ch-card ch-setting" href="/ApiKeys">
+        <div class="ch-setting-title">API access</div>
+        <div class="ch-sub">Keys for other systems, such as your website or CRM, to send leads in.</div>
+        <div class="ch-setting-meta">@(Model.ActiveKeys == 0 ? "No keys yet" : $"{Model.ActiveKeys} active key{(Model.ActiveKeys == 1 ? "" : "s")}")</div>
+    </a>
+</div>
+
+<h2 class="ch-section-title">Integrations</h2>
+<p class="ch-sub">These come from the server's configuration (environment variables or Azure secrets), not from this page. The README explains each one.</p>
+<section class="ch-card ch-card-flush mb-4">
+    <table class="ch-table">
+        <tbody>
+            <tr>
+                <th scope="row" style="width:220px">Outlook email</th>
+                <td>
+                    <span class="ch-chip @(Model.OutlookConfigured ? "ch-chip-green" : "")">@Status(Model.OutlookConfigured, "Set up", "Not set up")</span>
+                    <span class="ch-sub ms-1">@Model.ConnectedMailboxes mailbox@(Model.ConnectedMailboxes == 1 ? "" : "es") connected@(Model.TestMailboxAllowed ? " · test mailbox allowed" : "")</span>
+                    @if (!Model.OutlookConfigured) { <div class="ch-sub mt-1">Needs <code>Microsoft__ClientId</code> and <code>Microsoft__ClientSecret</code> from an Entra app registration.</div> }
+                </td>
+            </tr>
+            <tr>
+                <th scope="row">Calling</th>
+                <td>
+                    @if (Model.CallingProvider is null)
+                    {
+                        <span class="ch-chip">Off</span>
+                        <div class="ch-sub mt-1">Set <code>Telephony__Provider</code> to <code>Twilio</code> (or <code>Test</code> for demos).</div>
+                    }
+                    else if (string.Equals(Model.CallingProvider, "Twilio", StringComparison.OrdinalIgnoreCase))
+                    {
+                        <span class="ch-chip @(Model.TwilioConfigured ? "ch-chip-green" : "ch-chip-red")">Twilio · @Status(Model.TwilioConfigured, "set up", "missing details")</span>
+                    }
+                    else
+                    {
+                        <span class="ch-chip">@Model.CallingProvider</span> <span class="ch-sub">Simulated calls, for demos</span>
+                    }
+                    <div class="ch-sub mt-1">
+                        Recording @(Model.RecordCalls ? "on" : "off") ·
+                        @(Model.AllowedCountries.Length == 0 ? "any country can be called" : "calls allowed to +" + string.Join(", +", Model.AllowedCountries))
+                    </div>
+                </td>
+            </tr>
+            <tr>
+                <th scope="row">LinkedIn</th>
+                <td><span class="ch-chip">Manual steps</span> <span class="ch-sub">LinkedIn has no public API for this, so reps do LinkedIn steps themselves and log them.</span></td>
+            </tr>
+            <tr>
+                <th scope="row">Background jobs</th>
+                <td><span class="ch-chip @(Model.BackgroundJobs ? "ch-chip-green" : "ch-chip-red")">@Status(Model.BackgroundJobs, "Running", "Off")</span> <span class="ch-sub">Imports, wait steps, automatic emails, reply and call syncing.</span></td>
+            </tr>
+        </tbody>
+    </table>
+</section>
+
+<h2 class="ch-section-title">About this installation</h2>
+<section class="ch-card">
+    <dl class="ch-about">
+        <dt>Version</dt><dd>@Model.Version</dd>
+        <dt>Environment</dt><dd>@Model.Environment</dd>
+        <dt>Database</dt><dd>@Model.DatabaseVersion@(Model.PendingMigrations > 0 ? $" · {Model.PendingMigrations} update(s) waiting" : " · up to date")</dd>
+        <dt>Health check</dt><dd><a href="/health/ready">/health/ready</a></dd>
+    </dl>
+</section>

@@ -1,0 +1,65 @@
+@using CadenceHub.Core.Security
+@model UserForm
+@{
+    var isNew = Model.Id is null;
+    ViewData["Title"] = isNew ? "Add user" : "Edit user";
+    var roles = new[]
+    {
+        (Roles.Rep, "Rep", "Works their work queue: emails, calls, LinkedIn and tasks."),
+        (Roles.CadenceCreator, "Cadence creator", "Also builds cadences and templates, and sees everyone's reports."),
+        (Roles.Admin, "Admin", "Everything, including users, assignment rules, API keys and settings."),
+    };
+}
+<div class="ch-page-head">
+    <div><div class="ch-crumb"><a href="/settings">Settings</a> / <a asp-action="Index">Users</a></div><h1>@(isNew ? "Add user" : $"{Model.FirstName} {Model.LastName}".Trim())</h1></div>
+</div>
+<form asp-action="@(isNew ? "Create" : "Edit")" asp-route-id="@Model.Id" method="post" class="ch-form-narrow">
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div asp-validation-summary="All" class="alert alert-danger" role="alert"></div>
+    }
+    <section class="ch-card mb-3">
+        <div class="row g-3">
+            <div class="col-sm-6">
+                <label class="form-label" for="FirstName">First name</label>
+                <input class="form-control" id="FirstName" name="FirstName" value="@Model.FirstName" maxlength="100" required />
+            </div>
+            <div class="col-sm-6">
+                <label class="form-label" for="LastName">Last name</label>
+                <input class="form-control" id="LastName" name="LastName" value="@Model.LastName" maxlength="100" />
+            </div>
+            <div class="col-sm-6">
+                <label class="form-label" for="Email">Work email</label>
+                <input class="form-control" type="email" id="Email" name="Email" value="@Model.Email" maxlength="256" required />
+                <div class="ch-sub mt-1">They sign in with this. Use the same address as their Outlook mailbox.</div>
+            </div>
+            <div class="col-sm-6">
+                <label class="form-label" for="TimeZoneId">Time zone</label>
+                <select class="form-select" id="TimeZoneId" name="TimeZoneId">
+                    @foreach (var (id, name) in TimeZones.All)
+                    {
+                        <option value="@id" selected="@(id == Model.TimeZoneId)">@name</option>
+                    }
+                </select>
+            </div>
+        </div>
+    </section>
+    <section class="ch-card">
+        <h2>Roles</h2>
+        @foreach (var (key, name, help) in roles)
+        {
+            <div class="form-check mb-2">
+                <input class="form-check-input" type="checkbox" name="Roles" id="role-@key" value="@key" checked="@Model.Roles.Contains(key)" />
+                <label class="form-check-label" for="role-@key"><strong>@name</strong> <span class="ch-sub">· @help</span></label>
+            </div>
+        }
+    </section>
+    @if (isNew)
+    {
+        <p class="ch-sub">CadenceHub makes a temporary password and shows it once after you add them. They pick their own at first sign-in.</p>
+    }
+    <div class="ch-actions">
+        <button type="submit" class="btn btn-primary">@(isNew ? "Add user" : "Save")</button>
+        <a class="btn btn-outline-primary" asp-action="Index">Cancel</a>
+    </div>
+</form>

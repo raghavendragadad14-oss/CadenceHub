@@ -294,3 +294,27 @@ body { min-height: 100vh; }
     .ch-metrics-6 .ch-card { padding: 12px; }
     .ch-metrics-6 .ch-metric { font-size: 22px; }
 }
+
+/* Users (phase 6) */
+.ch-password-card { border-left: 4px solid #378ADD; }
+.ch-password { font-size: 18px; letter-spacing: 1px; background: #E6F1FB; color: #0C447C; padding: 4px 10px; border-radius: 6px; }
+.ch-chip-blue { background: #E6F1FB; color: #0C447C; }
+
+/* Settings hub (phase 6) */
+.ch-section-title { font-size: 15px; font-weight: 600; color: #0C447C; margin: 0 0 10px; }
+.ch-settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.ch-setting { color: inherit; text-decoration: none; display: flex; flex-direction: column; gap: 4px; transition: border-color .15s; }
+.ch-setting:hover { border-color: #378ADD; color: inherit; }
+.ch-setting-title { font-weight: 600; color: #185FA5; font-size: 16px; }
+.ch-setting-meta { margin-top: auto; padding-top: 8px; font-size: 13px; color: #0C447C; }
+.ch-about { display: grid; grid-template-columns: 140px 1fr; gap: 6px 12px; margin: 0; font-size: 14px; }
+.ch-about dt { font-weight: 500; color: var(--ch-muted); }
+.ch-about dd { margin: 0; }
+.ch-key-secret { font-size: 14px; letter-spacing: 0; word-break: break-all; }
+.ch-code { background: #0C2340; color: #E6F1FB; border-radius: 8px; padding: 12px 14px; font-size: 12.5px; overflow-x: auto; margin: 0; }
+.ch-api-guide { font-size: 14px; }
+legend.form-label { font-size: 1rem; float: none; margin-bottom: .5rem; }
+/* Keeps hidden column labels (position: absolute) inside the scroll box, so wide tables never widen the page. */
+.ch-table-scroll, .ch-card-flush { position: relative; }
+.ch-api-guide { min-width: 0; }
+.ch-api-guide .ch-table code { overflow-wrap: anywhere; }

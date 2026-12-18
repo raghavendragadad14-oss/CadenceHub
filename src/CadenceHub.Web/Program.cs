@@ -1,3 +1,9 @@
+using System.Threading.RateLimiting;
+using CadenceHub.Web.Api;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.Identity;
 using CadenceHub.Infrastructure.Calls;
 using CadenceHub.Core.Abstractions;
 using CadenceHub.Infrastructure;
@@ -71,17 +77,44 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.ExpireTimeSpan = TimeSpan.FromHours(10);
 });
 
+// Re-check the security stamp every minute, so deactivating a user or changing their roles
+// takes effect on their open sessions quickly.
+builder.Services.Configure<SecurityStampValidatorOptions>(o => o.ValidationInterval = TimeSpan.FromMinutes(1));
+
+// API keys for other systems (/api/v1). Pages keep using the sign-in cookie.
+builder.Services.AddAuthentication()
+    .AddScheme<AuthenticationSchemeOptions, ApiKeyAuthenticationHandler>(ApiKeyAuthenticationHandler.SchemeName, null);
+
 // Every page needs a signed-in user unless it is marked [AllowAnonymous].
 builder.Services.AddAuthorizationBuilder()
-    .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+    .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
+    .AddPolicy(ApiPolicies.Read, p => p.AddAuthenticationSchemes(ApiKeyAuthenticationHandler.SchemeName).RequireAuthenticatedUser())
+    .AddPolicy(ApiPolicies.Write, p => p.AddAuthenticationSchemes(ApiKeyAuthenticationHandler.SchemeName).RequireAuthenticatedUser()
+        .RequireClaim(ApiKeyAuthenticationHandler.AccessClaim, nameof(CadenceHub.Core.Entities.ApiKeyAccess.ReadWrite)));
+
+// 120 API requests a minute per key (or per address when no key is sent).
+builder.Services.AddRateLimiter(o =>
+{
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.AddPolicy(ApiPolicies.RateLimit, ctx => RateLimitPartition.GetFixedWindowLimiter(
+        ctx.Request.Headers.Authorization.FirstOrDefault() ?? ctx.Request.Headers["X-Api-Key"].FirstOrDefault()
+            ?? ctx.Connection.RemoteIpAddress?.ToString() ?? "anonymous",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = builder.Configuration.GetValue("Api:RequestsPerMinute", 120), Window = TimeSpan.FromMinutes(1) }));
+});
+
+builder.Services.AddOpenApi("v1", o => o.ShouldInclude = d => d.RelativePath?.StartsWith("api/", StringComparison.Ordinal) == true);
 
 builder.Services.AddControllersWithViews(options =>
 {
     options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
-});
+    options.Filters.Add(new PasswordChangeFilter());
+})
+// The API reads and writes enums as text ("Working", "Connected"), not numbers.
+.AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
 
 builder.Services.AddProblemDetails();
-builder.Services.AddHealthChecks();
+builder.Services.AddHealthChecks()
+    .AddDbContextCheck<AppDbContext>("database", tags: ["ready"]);
 
 var app = builder.Build();
 
@@ -95,22 +128,31 @@ else
     app.UseHsts();
 }
 
-app.UseStatusCodePagesWithReExecute("/Home/StatusCode", "?code={0}");
+// Friendly error pages for people; the API answers with JSON.
+app.UseWhen(ctx => !ctx.Request.Path.StartsWithSegments("/api"),
+    branch => branch.UseStatusCodePagesWithReExecute("/Home/StatusCode", "?code={0}"));
 app.UseSerilogRequestLogging();
 app.UseHttpsRedirection();
 app.UseRouting();
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapStaticAssets().AllowAnonymous();
-app.MapHealthChecks("/health").AllowAnonymous();
+// Liveness: the process answers. Readiness: it can reach the database too.
+app.MapHealthChecks("/health", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
+app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
+app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = c => c.Tags.Contains("ready") }).AllowAnonymous();
 
-// Module pages that later phases will build share one placeholder controller.
+// The API description, for people building integrations: signed-in users or any API key.
+app.MapOpenApi("/api/v1/openapi.json")
+    .RequireAuthorization(new AuthorizeAttribute { AuthenticationSchemes = $"{IdentityConstants.ApplicationScheme},{ApiKeyAuthenticationHandler.SchemeName}" });
+
 app.MapControllerRoute(
-    name: "modules",
-    pattern: "{module:regex(^(settings)$)}",
-    defaults: new { controller = "Modules", action = "Index" });
+    name: "settings",
+    pattern: "settings",
+    defaults: new { controller = "Settings", action = "Index" });
 
 app.MapControllerRoute(
     name: "reports",

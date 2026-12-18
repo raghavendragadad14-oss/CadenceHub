@@ -1,0 +1,122 @@
+@model List<ApiKeyRow>
+@{
+    ViewData["Title"] = "API access";
+    var users = (List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewData["Users"]!;
+    var baseUrl = (string)ViewData["BaseUrl"]!;
+}
+<div class="ch-page-head">
+    <div><div class="ch-crumb"><a href="/settings">Settings</a> / API access</div><h1>API access</h1></div>
+</div>
+@if (TempData["NewKey"] is string secret)
+{
+    <div class="ch-card ch-password-card mb-3" role="status">
+        <div class="fw-semibold mb-1">Your new key for @TempData["NewKeyName"]</div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <code class="ch-password ch-key-secret" id="new-key">@secret</code>
+            <button type="button" class="btn btn-sm btn-outline-primary" onclick="navigator.clipboard.writeText(document.getElementById('new-key').textContent);this.textContent='Copied'">Copy</button>
+        </div>
+        <div class="ch-sub mt-2">Copy it now and store it in the other system's secret settings. CadenceHub keeps only a fingerprint, so it can't show it again.</div>
+    </div>
+}
+<div class="ch-split">
+    <div class="ch-col-main">
+        <section class="ch-card ch-card-flush">
+            <div class="ch-card-head"><h2 class="mb-0">Keys</h2></div>
+            <div class="ch-table-scroll">
+                <table class="ch-table">
+                    <thead>
+                        <tr><th scope="col">Name</th><th scope="col">Access</th><th scope="col">Acts as</th><th scope="col">Last used</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.Count == 0)
+                        {
+                            <tr><td colspan="6" class="ch-sub">No keys yet. Create one for each system that needs access, so you can revoke them separately.</td></tr>
+                        }
+                        @foreach (var k in Model)
+                        {
+                            <tr>
+                                <th scope="row">@k.Name<div class="ch-sub"><code>@k.Prefix…</code> · created @k.Created.ToString("d MMM yyyy")</div></th>
+                                <td>@(k.Access == ApiKeyAccess.ReadWrite ? "Read and write" : "Read only")</td>
+                                <td>@k.ActsAs</td>
+                                <td>@(k.LastUsed?.ToString("d MMM, HH:mm") ?? "Never")</td>
+                                <td>
+                                    <span class="ch-chip @(k.State == "Active" ? "ch-chip-green" : "")">@k.State</span>
+                                    @if (k.Expires is { } e && k.State == "Active") { <div class="ch-sub">until @e.ToString("d MMM yyyy")</div> }
+                                </td>
+                                <td class="text-end">
+                                    @if (k.State == "Active")
+                                    {
+                                        <form asp-action="Revoke" asp-route-id="@k.Id" method="post" onsubmit="return confirm('Revoke @k.Name.Replace("'", "")? Anything using it stops working straight away.')">
+                                            <button type="submit" class="btn btn-sm btn-outline-primary">Revoke</button>
+                                        </form>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="ch-card ch-api-guide">
+            <h2>Quick start</h2>
+            <p class="mb-2">Send the key in the <code>Authorization</code> header. Requests and responses are JSON. Each key can make 120 requests a minute.</p>
+            <pre class="ch-code"><code>curl -X POST @baseUrl/api/v1/leads \
+  -H "Authorization: Bearer chk_..." \
+  -H "Content-Type: application/json" \
+  -d '{ "firstName": "Asha", "lastName": "Rao", "company": "Nimbus Labs",
+        "email": "asha@nimbus.example", "leadSource": "Website",
+        "assignByRules": true }'</code></pre>
+            <table class="ch-table ch-table-compact mt-2">
+                <tbody>
+                    <tr><th scope="row"><code>GET /api/v1/leads</code></th><td>List leads (<code>q</code>, <code>email</code>, <code>status</code>, <code>updatedSince</code>, <code>page</code>)</td></tr>
+                    <tr><th scope="row"><code>POST /api/v1/leads</code></th><td>Create a lead; <code>assignByRules</code> and <code>cadenceId</code> are optional</td></tr>
+                    <tr><th scope="row"><code>PATCH /api/v1/leads/{id}</code></th><td>Change only the fields you send</td></tr>
+                    <tr><th scope="row"><code>GET / POST /api/v1/contacts</code></th><td>Contacts, with <code>accountName</code> to link an account</td></tr>
+                    <tr><th scope="row"><code>GET /api/v1/cadences</code></th><td>Cadences and how many prospects are in each</td></tr>
+                    <tr><th scope="row"><code>POST /api/v1/cadences/{id}/enrollments</code></th><td>Add <code>leadIds</code> / <code>contactIds</code> to a cadence</td></tr>
+                    <tr><th scope="row"><code>GET / POST /api/v1/activities</code></th><td>Read a timeline, or log a note, call, task or meeting</td></tr>
+                    <tr><th scope="row"><code>GET /api/v1/users</code></th><td>Active users, for picking owners</td></tr>
+                </tbody>
+            </table>
+            <p class="ch-sub mt-2 mb-0">Full description for developers: <a href="/api/v1/openapi.json">/api/v1/openapi.json</a> (OpenAPI, opens in Postman and most API tools).</p>
+        </section>
+    </div>
+    <aside class="ch-col-side">
+        <section class="ch-card">
+            <h2>New key</h2>
+            <form asp-action="Create" method="post" class="d-grid gap-3">
+                <div>
+                    <label class="form-label" for="k-name">Name</label>
+                    <input class="form-control" id="k-name" name="name" maxlength="100" placeholder="Website form" required />
+                    <div class="ch-sub mt-1">The system that will use it.</div>
+                </div>
+                <fieldset>
+                    <legend class="form-label">Access</legend>
+                    <div class="form-check"><input class="form-check-input" type="radio" name="access" id="k-rw" value="ReadWrite" checked /><label class="form-check-label" for="k-rw">Read and write</label></div>
+                    <div class="form-check"><input class="form-check-input" type="radio" name="access" id="k-r" value="Read" /><label class="form-check-label" for="k-r">Read only</label></div>
+                </fieldset>
+                <div>
+                    <label class="form-label" for="k-user">Acts as</label>
+                    <select class="form-select" id="k-user" name="actsAsUserId">
+                        @foreach (var u in users)
+                        {
+                            <option value="@u.Value" selected="@u.Selected">@u.Text</option>
+                        }
+                    </select>
+                    <div class="ch-sub mt-1">Owns what the key creates, unless the request names another owner.</div>
+                </div>
+                <div>
+                    <label class="form-label" for="k-exp">Expires</label>
+                    <select class="form-select" id="k-exp" name="expiresInDays">
+                        <option value="">Never</option>
+                        <option value="30">In 30 days</option>
+                        <option value="90">In 90 days</option>
+                        <option value="365" selected>In a year</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary">Create key</button>
+            </form>
+        </section>
+    </aside>
+</div>

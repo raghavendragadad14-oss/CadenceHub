@@ -15,6 +15,7 @@ public class AppClaimsPrincipalFactory(
     public const string InitialsClaim = "cadencehub:initials";
     public const string TimeZoneClaim = "cadencehub:tz";
     public const string FirstNameClaim = "cadencehub:first_name";
+    public const string MustChangePasswordClaim = "cadencehub:must_change_password";
 
     protected override async Task<ClaimsIdentity> GenerateClaimsAsync(AppUser user)
     {
@@ -23,6 +24,7 @@ public class AppClaimsPrincipalFactory(
         identity.AddClaim(new Claim(InitialsClaim, user.Initials.Length > 0 ? user.Initials : "?"));
         identity.AddClaim(new Claim(TimeZoneClaim, user.TimeZoneId));
         identity.AddClaim(new Claim(FirstNameClaim, user.FirstName));
+        if (user.MustChangePassword) identity.AddClaim(new Claim(MustChangePasswordClaim, "1"));
         return identity;
     }
 }

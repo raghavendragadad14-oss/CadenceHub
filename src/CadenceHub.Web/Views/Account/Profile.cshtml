@@ -1,0 +1,68 @@
+@model ProfileViewModel
+@{
+    ViewData["Title"] = "My profile";
+}
+<div class="ch-page-head">
+    <div><div class="ch-crumb">My profile</div><h1>My profile</h1></div>
+</div>
+@if (Model.MustChangePassword)
+{
+    <div class="ch-card ch-info mb-3" role="status">Welcome to CadenceHub. Pick your own password to continue. Your admin gave you a temporary one.</div>
+}
+<div class="ch-split">
+    <div class="ch-col-main">
+        <section class="ch-card" id="password">
+            <h2>@(Model.MustChangePassword ? "Pick your password" : "Change password")</h2>
+            <form asp-action="ChangePassword" method="post" class="d-grid gap-3" style="max-width:420px">
+                <input type="hidden" name="ReturnUrl" value="@Model.ReturnUrl" />
+                <div>
+                    <label class="form-label" for="cur">@(Model.MustChangePassword ? "Temporary password" : "Current password")</label>
+                    <input class="form-control" type="password" id="cur" name="CurrentPassword" autocomplete="current-password" required />
+                </div>
+                <div>
+                    <label class="form-label" for="new">New password</label>
+                    <input class="form-control" type="password" id="new" name="NewPassword" autocomplete="new-password" minlength="10" required />
+                    <div class="ch-sub mt-1">At least 10 characters, with upper and lower case letters and a number.</div>
+                </div>
+                <div>
+                    <label class="form-label" for="confirm">New password again</label>
+                    <input class="form-control" type="password" id="confirm" name="ConfirmPassword" autocomplete="new-password" required />
+                </div>
+                <div><button type="submit" class="btn btn-primary">Save password</button></div>
+            </form>
+        </section>
+        @if (!Model.MustChangePassword)
+        {
+            <section class="ch-card">
+                <h2>Your details</h2>
+                <form asp-action="Profile" method="post" class="row g-3" style="max-width:640px">
+                    <div asp-validation-summary="All" class="text-danger small"></div>
+                    <div class="col-sm-6">
+                        <label class="form-label" for="FirstName">First name</label>
+                        <input class="form-control" id="FirstName" name="FirstName" value="@Model.FirstName" maxlength="100" required />
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="form-label" for="LastName">Last name</label>
+                        <input class="form-control" id="LastName" name="LastName" value="@Model.LastName" maxlength="100" />
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="form-label" for="TimeZoneId">Time zone</label>
+                        <select class="form-select" id="TimeZoneId" name="TimeZoneId">
+                            @foreach (var (id, name) in TimeZones.All)
+                            {
+                                <option value="@id" selected="@(id == Model.TimeZoneId)">@name</option>
+                            }
+                        </select>
+                        <div class="ch-sub mt-1">Due times, reports and call times use this.</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="form-label" for="em">Email</label>
+                        <input class="form-control" id="em" value="@Model.Email" disabled />
+                        <div class="ch-sub mt-1">Ask an admin to change your email.</div>
+                    </div>
+                    <div class="col-12"><button type="submit" class="btn btn-primary">Save details</button></div>
+                </form>
+            </section>
+        }
+    </div>
+</div>

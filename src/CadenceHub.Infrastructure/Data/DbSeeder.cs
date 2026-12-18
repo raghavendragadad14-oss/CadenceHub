@@ -62,6 +62,8 @@ public static class DbSeeder
             EmailConfirmed = true,
             FirstName = config["FirstName"] ?? "Admin",
             LastName = config["LastName"] ?? "User",
+            // On a real server the first admin's password comes from a secret: make them replace it.
+            MustChangePassword = config.GetValue("MustChangePassword", false),
         };
 
         var result = await userManager.CreateAsync(admin, password);
