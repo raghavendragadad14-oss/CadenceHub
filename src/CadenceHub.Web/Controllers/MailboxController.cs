@@ -22,7 +22,7 @@ public class MailboxViewModel
 }
 
 /// <summary>"My email": connect Outlook (or a test mailbox), see recent emails, and simulate replies in test mode.</summary>
-public class MailboxController(AppDbContext db, EmailService email, MicrosoftIdentityClient microsoft, IClock clock) : AppController
+public class MailboxController(AppDbContext db, EmailService email, MicrosoftIdentityClient microsoft, IClock clock, ILogger<MailboxController> logger) : AppController
 {
     private const string StateCookie = "CadenceHub.OAuthState";
 
@@ -66,14 +66,17 @@ public class MailboxController(AppDbContext db, EmailService email, MicrosoftIde
 
     /// <summary>Microsoft sends the rep back here after they sign in and approve access.</summary>
     [HttpGet]
-    public async Task<IActionResult> Callback(string? code, string? state, string? error)
+    public async Task<IActionResult> Callback(string? code, string? state, string? error, [FromQuery(Name = "error_description")] string? errorDescription)
     {
         var expected = Request.Cookies[StateCookie];
         Response.Cookies.Delete(StateCookie, new CookieOptions { Path = "/Mailbox" });
 
         if (error is not null)
         {
-            Error(error == "access_denied" ? "Outlook wasn't connected: access was declined." : "Microsoft sign-in didn't finish. Try again.");
+            logger.LogWarning("Microsoft sign-in returned {Error}: {Description}", error, errorDescription);
+            // Microsoft's own explanation (an AADSTS code and sentence) is what tells an admin how to fix the app registration.
+            var detail = string.IsNullOrWhiteSpace(errorDescription) ? error : errorDescription.Split('\n')[0].Trim();
+            Error(error == "access_denied" ? "Outlook wasn't connected: access was declined." : $"Microsoft sign-in didn't finish. Microsoft said: {detail}");
         }
         else if (string.IsNullOrEmpty(code) || string.IsNullOrEmpty(state) || expected is null
                  || !CryptographicOperations.FixedTimeEquals(System.Text.Encoding.UTF8.GetBytes(state), System.Text.Encoding.UTF8.GetBytes(expected)))
